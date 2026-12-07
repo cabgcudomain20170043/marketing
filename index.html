@@ -5141,7 +5141,8 @@
                 action,
                 detail: detail || '',
                 task_id: taskId || null,
-                task_title: taskTitle || ''
+                task_title: taskTitle || '',
+                created_at: new Date().toISOString() // the table does not stamp rows itself; without this the log never shows new rows in the newest-first list
             }).then(({ error }) => { if (error) console.error('Activity log error:', error); });
         } catch (err) {
             console.error('Activity log failed:', err);
@@ -5206,7 +5207,8 @@
             const label = ACTIVITY_LABELS[r.action] || r.action;
             const cardPart = r.task_title ? ` <strong>${escapeHtml(r.task_title)}</strong>` : '';
             const detailPart = r.detail ? `<div style="font-size:0.75rem; color:var(--text-muted); margin-top:2px; white-space:pre-wrap;">${escapeHtml(r.detail)}</div>` : '';
-            const when = formatTimeAgo(new Date(r.created_at).getTime());
+            const _t = new Date(r.created_at).getTime();
+            const when = _t ? formatTimeAgo(_t) : 'time not recorded';
             return `
             <div class="activity-item" style="margin-bottom:10px; align-items:flex-start;">
                 <div style="width:28px; height:28px; flex-shrink:0; display:flex; align-items:center; justify-content:center; font-size:1rem;">${icon}</div>
