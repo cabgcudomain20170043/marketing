@@ -2656,6 +2656,34 @@
                 var fav = document.getElementById('dynamic-favicon');
                 if (fav) fav.href = cachedIcon;
             }
+
+            // Fetch the public branding (logo, app icon, background) so a first visit on a
+            // fresh browser shows the real look instead of the built-in default.
+            fetch("https://db.cabgcu.com/api/mkt/gateway", { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({"action":"branding"}) })
+                .then(function(r) { return r.json(); })
+                .then(function(j) {
+                    var b = j && j.branding; if (!b) return;
+                    if (b.backgroundImage) {
+                        var v = 'url("' + String(b.backgroundImage).replace(/["\\\n]/g, encodeURIComponent) + '")';
+                        document.documentElement.style.setProperty('--app-bg-image', v);
+                        try { localStorage.setItem('cachedAppBgImage', v); } catch (e) {}
+                    }
+                    if (b.logoUrl) {
+                        try { localStorage.setItem('cachedLogoUrl', b.logoUrl); } catch (e) {}
+                        var setLogo = function() {
+                            ['login-brand-logo','login-brand-logo-setup','brand-logo'].forEach(function(id) {
+                                var el = document.getElementById(id);
+                                if (el) { el.src = b.logoUrl; el.style.display = 'block'; }
+                            });
+                        };
+                        if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', setLogo); else setLogo();
+                    }
+                    if (b.appIconUrl) {
+                        try { localStorage.setItem('cachedAppIconUrl', b.appIconUrl); } catch (e) {}
+                        var fav2 = document.getElementById('dynamic-favicon');
+                        if (fav2) fav2.href = b.appIconUrl;
+                    }
+                }).catch(function() {});
         } catch(e) {}
     })();
 
