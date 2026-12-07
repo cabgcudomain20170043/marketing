@@ -5129,6 +5129,29 @@
         });
     }
 
+    // Short plain-English summary of what an edit changed, from two snapshots.
+    function _activityDiffText(oldSnap, newSnap) {
+        try {
+            const o = JSON.parse(oldSnap), n = JSON.parse(newSnap), out = [];
+            const clip = (v, k) => { v = String(v == null ? '' : v).replace(/\s+/g, ' ').trim(); return v.length > k ? v.slice(0, k) + '...' : v; };
+            const colName = id => { const c = (appData.columns || []).find(x => x.id === id); return c ? c.title : 'another list'; };
+            if (o.title !== n.title) out.push('Title: "' + clip(o.title, 40) + '" to "' + clip(n.title, 40) + '"');
+            if (o.description !== n.description) out.push(!o.description ? 'Added a description' : (!n.description ? 'Removed the description' : 'Changed the description'));
+            if (o.dueDate !== n.dueDate) out.push('Due date: ' + (clip(o.dueDate, 20) || 'none') + ' to ' + (clip(n.dueDate, 20) || 'none'));
+            if (o.eventLocation !== n.eventLocation) out.push('Location: ' + (clip(o.eventLocation, 30) || 'none') + ' to ' + (clip(n.eventLocation, 30) || 'none'));
+            if (o.priority !== n.priority) out.push('Priority: ' + (o.priority || 'none') + ' to ' + (n.priority || 'none'));
+            if (o.columnId !== n.columnId) out.push('List: ' + colName(o.columnId) + ' to ' + colName(n.columnId));
+            if (JSON.stringify(o.checklist) !== JSON.stringify(n.checklist)) out.push('Checklist changed');
+            const names = a => (a || []).map(m => typeof m === 'string' ? m : (m && (m.name || m.text)) || '').filter(Boolean);
+            const mo = names(o.members), mn = names(n.members);
+            const madd = mn.filter(x => !mo.includes(x)), mrem = mo.filter(x => !mn.includes(x));
+            if (madd.length) out.push('Added member: ' + clip(madd.join(', '), 60));
+            if (mrem.length) out.push('Removed member: ' + clip(mrem.join(', '), 60));
+            if (JSON.stringify(o.labels) !== JSON.stringify(n.labels)) out.push('Labels changed');
+            return clip(out.join('; '), 300) || 'Edited card details';
+        } catch (e) { return 'Edited card details'; }
+    }
+
     // Fire-and-forget audit trail: who did what, to which card, and when.
     // Lives in its own table (not the appData blob) so it never touches
     // save_app_state/load_app_state and can't clobber or be clobbered by them.
@@ -5141,7 +5164,8 @@
                 action,
                 detail: detail || '',
                 task_id: taskId || null,
-                task_title: taskTitle || ''
+                task_title: taskTitle || '',
+                created_at: new Date().toISOString() // the table does not stamp rows itself; without this the log never shows new rows in the newest-first list
             }).then(({ error }) => { if (error) console.error('Activity log error:', error); });
         } catch (err) {
             console.error('Activity log failed:', err);
@@ -5206,7 +5230,8 @@
             const label = ACTIVITY_LABELS[r.action] || r.action;
             const cardPart = r.task_title ? ` <strong>${escapeHtml(r.task_title)}</strong>` : '';
             const detailPart = r.detail ? `<div style="font-size:0.75rem; color:var(--text-muted); margin-top:2px; white-space:pre-wrap;">${escapeHtml(r.detail)}</div>` : '';
-            const when = formatTimeAgo(new Date(r.created_at).getTime());
+            const _t = new Date(r.created_at).getTime();
+            const when = _t ? formatTimeAgo(_t) : 'after Nov 29';
             return `
             <div class="activity-item" style="margin-bottom:10px; align-items:flex-start;">
                 <div style="width:28px; height:28px; flex-shrink:0; display:flex; align-items:center; justify-content:center; font-size:1rem;">${icon}</div>
@@ -11683,7 +11708,7 @@
                 if (!_activityEditLogged) {
                     const newSnapshot = _activitySnapshotOf(appData.tasks[taskIndex]);
                     if (newSnapshot !== _activityOpenSnapshot) {
-                        logUserActivity('edit', 'Edited card details', taskId, title);
+                        logUserActivity('edit', _activityDiffText(_activityOpenSnapshot, newSnapshot), taskId, title);
                         _activityEditLogged = true;
                         _activityOpenSnapshot = newSnapshot;
                     }
