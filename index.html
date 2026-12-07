@@ -7372,6 +7372,10 @@
             _mondayId: item.id  // Track original Monday.com ID to prevent re-imports
         };
 
+        // Run the card automations (e.g. name-in-description -> move to that person's list)
+        // on the new card, the same as a card created by hand.
+        processAutomations(newTask, 'card_created');
+        processAutomations(newTask, 'task_saved');
         appData.tasks.push(newTask);
         return true;
     }
@@ -11779,7 +11783,7 @@
                 case 'card_moved':          if (eventType === 'card_moved' && eventData.newColId === rule.triggerValue) triggered = true; break;
                 case 'label_added':         if (eventType === 'label_added' && eventData.labelText?.toLowerCase() === rule.triggerValue.toLowerCase()) triggered = true; break;
                 case 'priority_set':        if (eventType === 'priority_set' && eventData.priority === rule.triggerValue) triggered = true; break;
-                case 'desc_contains':       if (['task_saved','card_created'].includes(eventType)) { if ((task.description||'').toLowerCase().includes(rule.triggerValue.toLowerCase())) triggered = true; } break;
+                case 'desc_contains':       if (['task_saved','card_created'].includes(eventType)) { if ((task.description||task.text||'').toLowerCase().includes(rule.triggerValue.toLowerCase())) triggered = true; } break;
                 case 'title_contains':      if (['task_saved','card_created'].includes(eventType)) { if ((task.title||'').toLowerCase().includes(rule.triggerValue.toLowerCase())) triggered = true; } break;
                 case 'description_blank':   if (['task_saved','card_created'].includes(eventType)) { const stripped = (task.description||task.text||'').replace(/<[^>]*>/g,'').trim(); if (!stripped) triggered = true; } break;
                 case 'no_attachments':      if (['task_saved','card_created'].includes(eventType)) { if (!task.attachments || task.attachments.length === 0) triggered = true; } break;
