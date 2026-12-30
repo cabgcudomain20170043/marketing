@@ -1,0 +1,24 @@
+name: Marketing date rules (server job)
+on:
+  schedule:
+    - cron: '0 15,3 * * *'
+  workflow_dispatch:
+concurrency:
+  group: mkt-server-job
+  cancel-in-progress: false
+permissions:
+  contents: read
+jobs:
+  rules:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Run date rules job
+        env:
+          MKT_JOB_EMAIL: ${{ secrets.MKT_JOB_EMAIL }}
+          MKT_JOB_PASSWORD: ${{ secrets.MKT_JOB_PASSWORD }}
+        run: python3 .github/scripts/mkt_server_job.py --mode rules
