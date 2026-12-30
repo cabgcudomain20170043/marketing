@@ -2666,29 +2666,14 @@
         .ve-foot .btn-action { background: var(--ve-accent, var(--accent-blue)); }
         .ve-more { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-top: 8px; }
 
-        /* Load-in */
-        #loadin { position: fixed; inset: 0; z-index: 1000000; display: none; overflow: hidden; background: #07060d; color: #fff; }
-        #loadin.on { display: block; }
-        #loadin.out { animation: liOut .5s cubic-bezier(.16,1,.3,1) forwards; pointer-events: none; }
-        @keyframes liOut { to { opacity: 0; transform: scale(1.1); } }
-        .li-beam { position: absolute; bottom: -12%; left: 50%; width: max(210px, 30vw); height: 130%; transform: translateX(-50%) rotate(var(--b)); transform-origin: 50% 100%; clip-path: polygon(47% 100%, 53% 100%, 100% 0, 0 0); opacity: .5; animation: liSweep 1.5s cubic-bezier(.16,1,.3,1) both; }
-        @keyframes liSweep { from { opacity: 0; transform: translateX(-50%) rotate(var(--a)); } 35% { opacity: .75; } }
-        .li-mark { position: absolute; left: 50%; top: 42%; width: 250px; height: 250px; margin: -125px; object-fit: cover; -webkit-mask: radial-gradient(circle, #000 54%, transparent 69%); mask: radial-gradient(circle, #000 54%, transparent 69%); animation: liMark .75s .1s cubic-bezier(.2,1.3,.4,1) both; }
-        @keyframes liMark { from { opacity: 0; transform: scale(2.2) rotate(-9deg); } }
-        .li-crowd { position: absolute; left: 0; bottom: 0; width: 100%; height: 22%; fill: #030206; stroke: #030206; animation: liCrowd .8s .1s cubic-bezier(.16,1,.3,1) both; }
-        @keyframes liCrowd { from { transform: translateY(100%); } }
-        .li-hey { position: absolute; left: 24px; right: 24px; top: calc(42% + 140px); text-align: center; font-size: 28px; font-weight: 700; letter-spacing: -.02em; animation: liRise .5s .35s cubic-bezier(.16,1,.3,1) both; }
-        @keyframes liRise { from { opacity: 0; transform: translateY(20px); } }
-        .li-wave { position: absolute; left: 50%; top: 50%; width: 10vmax; height: 10vmax; margin: -5vmax; border-radius: 50%; background: var(--accent-blue); transform: scale(16); animation: liWave .65s cubic-bezier(.6,0,.2,1); }
-        @keyframes liWave { from { transform: scale(0); } }
-        #loadin.wave .li-hey { top: 50%; font-size: 36px; margin-top: 34px; }
-        #loadin .li-face { position: absolute; left: 50%; top: 50%; width: 92px; height: 92px; margin: -74px 0 0 -46px; border-radius: 50%; border: 4px solid #fff; font-size: 28px; overflow: hidden; background: #18181b; animation: liRise .5s .3s cubic-bezier(.16,1,.3,1) both; }
-        #loadin .li-face img { width: 100%; height: 100%; object-fit: cover; }
-        #view-today.enter .td-head, #view-today.enter .td-mod { animation: liRise .6s cubic-bezier(.16,1,.3,1) both; }
-        #view-today.enter .td-mod:nth-child(2) { animation-delay: .08s; }
-        #view-today.enter .td-mod:nth-child(n+3) { animation-delay: .16s; }
-        #view-today.enter .td-bar i { animation: liGrow .8s .35s cubic-bezier(.16,1,.3,1) both; }
-        @keyframes liGrow { from { transform: scaleX(0); } }
+        /* Load-in: the logo on the app's background, then a quick fade */
+        #loadin { position: fixed; inset: 0; z-index: 1000000; display: none; place-items: center; background: #0a0a0f; transition: opacity .25s ease; }
+        #loadin.on { display: grid; }
+        #loadin.out { opacity: 0; pointer-events: none; }
+        #loadin img { width: 88px; height: 88px; border-radius: 50%; object-fit: cover; animation: liFade .3s ease both; }
+        @keyframes liFade { from { opacity: 0; } }
+        /* Stage lights behind an event that has no cover image */
+        .li-beam { position: absolute; bottom: -12%; left: 50%; width: max(210px, 30vw); height: 130%; transform: translateX(-50%) rotate(var(--b)); transform-origin: 50% 100%; clip-path: polygon(47% 100%, 53% 100%, 100% 0, 0 0); opacity: .5; }
 
         @media (max-width: 900px) {
             #view-today { padding: calc(22px + env(safe-area-inset-top, 0px)) 18px calc(120px + env(safe-area-inset-bottom)) !important; }
@@ -2711,7 +2696,7 @@
         }
         .nav-tab.tv-hidden { display: none !important; }
         @media (prefers-reduced-motion: reduce) {
-            #loadin, #loadin *, #view-today.enter * { animation: none !important; }
+            #loadin, #loadin * { animation: none !important; transition: none !important; }
         }
 
         /* ================= STAGE THEME =================
@@ -2921,7 +2906,7 @@
 
         /* Search */
         #searchPage { position: fixed; inset: 0; z-index: 10001; display: none; flex-direction: column; padding: calc(12px + env(safe-area-inset-top)) 20px 0; background: radial-gradient(circle at 50% -10%, var(--glow), transparent 50%), #0a0a0f; }
-        #searchPage.on { display: flex; animation: liRise .3s var(--ease); }
+        #searchPage.on { display: flex; animation: liFade .2s ease; }
         #searchPage > div:first-child { display: flex; gap: 10px; margin-bottom: 16px; }
         #searchPage .modern-input { flex: 1; min-width: 0; height: 46px; padding: 0 16px; font-size: 16px; }
         #searchPage .ic { width: 46px; height: 46px; }
@@ -3012,19 +2997,8 @@
         if (!s || !s.token) return;
         var exp = JSON.parse(atob(s.token.split('.')[0].replace(/-/g, '+').replace(/_/g, '/'))).exp;
         if (!exp || exp < Date.now() / 1000) return;
-        var el = document.getElementById('loadin'), crowd = '';
-        // Enough people to fill the width at any screen shape.
-        var wide = Math.max(200, Math.round(180 * innerWidth / (innerHeight * 0.22)));
-        for (var i = 0; i < wide / 34 + 1; i++) {
-            var x = i * 34 - 4, y = 74 + (i * 37) % 38;
-            crowd += '<circle cx="' + x + '" cy="' + y + '" r="15"/><path d="M' + (x - 30) + ' 190V' + (y + 42) + 'q2-24 30-26 28 2 30 26V190z"/>';
-            if (i % 3 === 1) crowd += '<path d="M' + (x + 24) + ' ' + (y + 44) + 'L' + (x + 30) + ' ' + (y + 4) + 'L' + (x + 20) + ' ' + (y - 32) + '" stroke-width="11" stroke-linecap="round" stroke-linejoin="round" fill="none"/>';
-        }
-        el.innerHTML = [['#a855f7', -58, -34], ['#2563eb', 46, 17], ['#ec4899', -20, -9], ['#7c3aed', 70, 40]].map(function (b) {
-            return '<div class="li-beam" style="--a:' + b[1] + 'deg;--b:' + b[2] + 'deg;background:linear-gradient(transparent,' + b[0] + 'cc)"></div>';
-        }).join('') + '<img class="li-mark" src="./icon-512.png" alt=""><svg class="li-crowd" viewBox="0 0 ' + wide + ' 180" preserveAspectRatio="xMidYMax slice">' + crowd + '</svg><div class="li-hey"></div>';
-        var first = String(s.email === 'admin' ? '' : s.name || '').trim().split(/\s+/)[0];
-        el.lastChild.textContent = first ? 'Hey, ' + first : 'Welcome back';
+        var el = document.getElementById('loadin');
+        el.innerHTML = '<img src="./icon-192.png" alt="">';
         el.className = 'on';
         // Never trap anyone behind it if loading stalls.
         setTimeout(function () { el.className = ''; }, 15000);
@@ -5037,7 +5011,7 @@
     }
 
     // Sign-in sequence: the form morphs into an "Authenticating" state, then
-    // tvWelcome() washes the person's colour over the screen and reveals the app.
+    // tvWelcome() fades the form away to show the app.
     // Shared by email/password sign-in and first-time account setup — performAction runs the actual
     // auth logic (sync or async) and should resolve truthy on success.
     function playLoginZoomSequence(performAction, panelId = 'login-overlay-main', options = {}) {
@@ -13812,9 +13786,7 @@
     function queueToday() {
         if (_tvQueued || currentView !== 'today') return;
         _tvQueued = true;
-        // Redrawing during the entrance would restart its animation, so let it finish.
-        const entering = document.getElementById('view-today').classList.contains('enter');
-        setTimeout(() => { _tvQueued = false; if (currentView === 'today') renderToday(); }, entering ? 1300 : 0);
+        setTimeout(() => { _tvQueued = false; if (currentView === 'today') renderToday(); }, 0);
     }
 
     function tvToggleItem(taskId, itemId) {
@@ -14146,33 +14118,21 @@
     document.addEventListener('change', e => { if (e.target.id === 'veStart' && _tvDraft) _tvDraft.view.start = e.target.value; });
 
     // ── Load-in ──
-    // Signed-in visitors see it only while their data is loading (it adds no wait);
-    // see #loadin near the top of <body>. After signing in, the person's colour
-    // washes over the form and lifts to reveal their first screen.
+    // Signed-in visitors see it only while their data is loading, so it adds no wait.
+    // See #loadin near the top of <body>.
     const tvCalm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
-    function tvEnter() {
-        const el = document.getElementById('view-today');
-        el.classList.add('enter');
-        setTimeout(() => el.classList.remove('enter'), 1300);
-    }
     function tvHideLoadIn() {
         const el = document.getElementById('loadin');
-        if (!el.classList.contains('on') || el.classList.contains('out')) return;
-        if (tvCalm()) { el.className = ''; return; }
+        if (!el.classList.contains('on')) return;
         el.classList.add('out');
-        if (isAuthenticated) tvEnter();
-        setTimeout(() => { el.className = ''; }, 500);
+        setTimeout(() => { el.className = ''; }, 250);
     }
+    // After signing in, the form simply fades away to show the app.
     function tvWelcome() {
-        const el = document.getElementById('loadin'), login = document.getElementById('login-overlay');
-        const reveal = () => { login.style.opacity = '0'; login.style.display = 'none'; };
-        if (tvCalm()) { reveal(); return; }
-        tvApply();
-        el.innerHTML = `<div class="li-wave"></div><div class="avatar li-face">${getAvatarContent(currentUserName || '')}</div><div class="li-hey">Hey, ${escapeHtml(tvFirst(currentUserEmail))}</div>`;
-        el.style.background = 'transparent';
-        el.className = 'on wave';
-        setTimeout(reveal, 650);
-        setTimeout(() => { tvHideLoadIn(); setTimeout(() => { el.style.background = ''; }, 520); }, 1350);
+        const login = document.getElementById('login-overlay');
+        login.style.transition = tvCalm() ? 'none' : 'opacity .25s ease';
+        login.style.opacity = '0';
+        setTimeout(() => { login.style.display = 'none'; login.style.transition = ''; }, 250);
     }
 </script>
 </body>
