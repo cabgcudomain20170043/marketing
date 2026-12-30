@@ -2575,9 +2575,178 @@
             #taskModal .task-modal-main-wrap { padding-left: 16px; padding-right: 16px; }
             #taskModal .modal-cover-title-wrap { left: 16px; right: 16px; }
         }
+
+        /* ================= PERSONAL VIEWS =================
+           Today screen, per-person accent colour, load-in and view editor.
+           Logic lives in the "Personal views" script near the end of the file. */
+        #view-today { overflow-y: auto; display: none; flex-direction: column; }
+        #view-today.active { display: flex; }
+        .td-wrap { width: 100%; max-width: 1180px; margin: 0 auto; }
+        .td-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; margin-bottom: 22px; }
+        .td-head h1 { margin: 0; font-size: 32px; line-height: 1.1; font-weight: 700; letter-spacing: -.025em; }
+        .td-head p { margin: 7px 0 0; color: #d4d4d8; font-size: 15px; }
+        .td-cols { columns: 2 400px; column-gap: 24px; }
+        .td-mod { break-inside: avoid; margin: 0 0 26px; }
+        .td-mod > h2 { display: flex; align-items: center; justify-content: space-between; margin: 0 0 12px; padding: 0; font-size: 17px; font-weight: 600; letter-spacing: -.01em; min-height: 24px; }
+        .td-mod button { font-family: inherit; color: inherit; }
+        .td-link { font-family: var(--font-stack); background: none; border: 0; padding: 10px 0; margin: -10px 0; cursor: pointer; font-size: 13px; font-weight: 600; color: #a5c0ff !important; }
+        .td-panel, .td-hero, .td-empty {
+            background: var(--card-bg); border: 1px solid rgba(255,255,255,.09); border-radius: 22px; overflow: hidden;
+            backdrop-filter: var(--frost); -webkit-backdrop-filter: var(--frost);
+        }
+        .td-panel.late { border-color: rgba(239,68,68,.42); background: linear-gradient(rgba(239,68,68,.1), rgba(239,68,68,.04)), var(--card-bg); }
+        .td-row { display: flex; align-items: center; gap: 12px; padding: 0 16px; min-height: 64px; }
+        .td-row + .td-row, .td-load + .td-load, .td-ready + .td-ready { border-top: 1px solid rgba(255,255,255,.07); }
+        .td-open { flex: 1; min-width: 0; background: none; border: 0; padding: 12px 0; text-align: left; cursor: pointer; }
+        .td-open b { display: block; font-size: 15px; font-weight: 600; line-height: 1.35; overflow-wrap: anywhere; }
+        .td-open small, .td-sub { display: block; margin-top: 2px; font-size: 13px; color: #b4b4bf; }
+        .td-open small.late { color: #fca5a5; }
+        .td-open.done b { text-decoration: line-through; color: #92929e; }
+        .td-check { width: 44px; height: 44px; margin: 0 -10px 0 -11px; flex: none; display: grid; place-items: center; background: none; border: 0; padding: 0; cursor: pointer; }
+        .td-check i { width: 22px; height: 22px; border-radius: 50%; border: 1.75px solid #8b8b98; display: grid; place-items: center; transition: background .15s; }
+        .td-check svg { width: 13px; height: 13px; fill: none; stroke: #04150f; stroke-width: 3.4; stroke-linecap: round; stroke-linejoin: round; opacity: 0; }
+        .td-check[aria-pressed="true"] i { background: #10b981; border-color: #10b981; }
+        .td-check[aria-pressed="true"] svg { opacity: 1; }
+        .td-post { width: 38px; height: 38px; border-radius: 12px; display: grid; place-items: center; flex: none; }
+        .td-post svg { width: 19px; height: 19px; fill: none; stroke: #fff; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+        .td-hero { display: block; width: 100%; padding: 0; text-align: left; cursor: pointer; }
+        .td-art { display: block; position: relative; height: 216px; overflow: hidden; background: #0c0a18; }
+        .td-art img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+        .td-art .td-title { position: absolute; inset: 0; display: grid; place-content: center; padding: 24px; text-align: center; font-size: clamp(28px, 4vw, 42px); font-weight: 800; line-height: 1.02; letter-spacing: -.03em; overflow-wrap: anywhere; }
+        .td-hero-txt { display: grid; gap: 12px; padding: 16px 18px 18px; }
+        .td-hero-top { display: flex; align-items: center; justify-content: space-between; gap: 14px; }
+        .td-hero-top b { font-size: 18px; font-weight: 600; letter-spacing: -.01em; overflow-wrap: anywhere; }
+        .td-count { flex: none; text-align: right; font-size: 13px; color: #b4b4bf; }
+        .td-count strong { display: block; font-size: 34px; line-height: 1; letter-spacing: -.04em; color: #fff; }
+        .td-bar { display: block; height: 6px; border-radius: 6px; background: rgba(255,255,255,.12); overflow: hidden; }
+        .td-bar i { display: block; height: 100%; border-radius: 6px; background: color-mix(in srgb, var(--accent-blue) 62%, #fff); transform-origin: 0 50%; }
+        .td-ready { display: block; width: 100%; padding: 14px 16px; background: none; border: 0; text-align: left; cursor: pointer; }
+        .td-load { padding: 13px 16px; }
+        .td-line { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 9px; font-size: 14px; font-weight: 600; }
+        .td-line .td-sub { margin: 0; font-weight: 400; text-align: right; }
+        .td-who { display: flex; align-items: center; gap: 9px; min-width: 0; }
+        .td-who .avatar { width: 28px; height: 28px; font-size: 10px; flex: none; overflow: hidden; }
+        .td-empty { padding: 26px 18px; color: #c4c4cd; font-size: 14px; text-align: center; }
+        .td-empty button { display: block; margin: 6px auto 0; }
+        .td-preview { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 8px 8px 18px; margin-bottom: 20px; border-radius: 30px; background: #fff; color: #18181b; font-size: 14px; font-weight: 600; }
+        .td-preview button { border: 0; border-radius: 30px; padding: 10px 16px; background: #18181b; color: #fff; font: 600 13px var(--font-stack); cursor: pointer; }
+        #view-today button:focus-visible, #viewEditorModal button:focus-visible, .tv-person button:focus-visible { outline: 2px solid #a5c0ff; outline-offset: 2px; }
+
+        /* Team Views (admin) */
+        .tv-person { display: flex; align-items: center; gap: 14px; padding: 14px 0; border-top: 1px solid var(--line); flex-wrap: wrap; }
+        .tv-thumb { width: 46px; height: 82px; flex: none; border-radius: 10px; border: 2px solid #3f3f46; background: #0a0a0f; padding: 6px 4px; display: flex; flex-direction: column; gap: 3px; overflow: hidden; }
+        .tv-thumb i { display: block; flex: none; height: 7px; border-radius: 2px; background: rgba(255,255,255,.2); }
+        .tv-thumb i.big { height: 24px; background: var(--c); }
+        .tv-info { flex: 1 1 190px; min-width: 0; }
+        .tv-info b { font-weight: 600; }
+        .tv-btns { display: flex; gap: 8px; }
+        .tv-btns .btn-outline { padding: 10px 16px; font-size: 13px; }
+
+        /* View editor */
+        #viewEditorModal .modal-content { max-width: 480px; max-height: 90vh; overflow-y: auto; padding: 24px; background: #17171d; }
+        .ve-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+        .ve-top h2 { margin: 0; padding: 0; font-size: 20px; font-weight: 700; letter-spacing: -.015em; }
+        .ve-label { margin: 22px 0 9px; font-size: 14px; font-weight: 600; color: #d4d4d8; }
+        .ve-sws { display: flex; gap: 8px; flex-wrap: wrap; }
+        .ve-sws button { width: 44px; height: 44px; border-radius: 50%; border: 4px solid #17171d; padding: 0; cursor: pointer; box-shadow: 0 0 0 2px transparent; }
+        .ve-sws button[aria-pressed="true"] { box-shadow: 0 0 0 2px #fff; }
+        .ve-list { border: 1px solid var(--line-strong); border-radius: 18px; overflow: hidden; }
+        .ve-row { display: flex; align-items: center; gap: 8px; min-height: 54px; padding: 5px 14px 5px 16px; font-size: 15px; }
+        .ve-row + .ve-row { border-top: 1px solid var(--line-strong); }
+        .ve-row > span:first-child { flex: 1; min-width: 0; }
+        .ve-row small { display: block; color: #a1a1aa; font-size: 13px; }
+        .ve-mv { width: 36px; height: 44px; background: none; border: 0; color: #d4d4d8; font-size: 17px; cursor: pointer; }
+        .ve-mv:disabled { opacity: .25; cursor: default; }
+        .ve-sw { width: 48px; height: 28px; border-radius: 20px; border: 0; padding: 4px; background: #52525b; flex: none; cursor: pointer; }
+        .ve-sw i { display: block; width: 20px; height: 20px; border-radius: 50%; background: #fff; transition: transform .18s; }
+        .ve-sw[aria-checked="true"] { background: var(--ve-accent, var(--accent-blue)); }
+        .ve-sw[aria-checked="true"] i { transform: translateX(20px); }
+        .ve-foot { display: flex; gap: 10px; margin-top: 22px; }
+        .ve-foot button { flex: 1; min-height: 46px; }
+        .ve-foot .btn-action { background: var(--ve-accent, var(--accent-blue)); }
+        .ve-more { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-top: 8px; }
+
+        /* Load-in */
+        #loadin { position: fixed; inset: 0; z-index: 1000000; display: none; overflow: hidden; background: #07060d; color: #fff; }
+        #loadin.on { display: block; }
+        #loadin.out { animation: liOut .5s cubic-bezier(.16,1,.3,1) forwards; pointer-events: none; }
+        @keyframes liOut { to { opacity: 0; transform: scale(1.1); } }
+        .li-beam { position: absolute; bottom: -12%; left: 50%; width: max(210px, 30vw); height: 130%; transform: translateX(-50%) rotate(var(--b)); transform-origin: 50% 100%; clip-path: polygon(47% 100%, 53% 100%, 100% 0, 0 0); opacity: .5; animation: liSweep 1.5s cubic-bezier(.16,1,.3,1) both; }
+        @keyframes liSweep { from { opacity: 0; transform: translateX(-50%) rotate(var(--a)); } 35% { opacity: .75; } }
+        .li-mark { position: absolute; left: 50%; top: 42%; width: 250px; height: 250px; margin: -125px; object-fit: cover; -webkit-mask: radial-gradient(circle, #000 54%, transparent 69%); mask: radial-gradient(circle, #000 54%, transparent 69%); animation: liMark .75s .1s cubic-bezier(.2,1.3,.4,1) both; }
+        @keyframes liMark { from { opacity: 0; transform: scale(2.2) rotate(-9deg); } }
+        .li-crowd { position: absolute; left: 0; bottom: 0; width: 100%; height: 22%; fill: #030206; stroke: #030206; animation: liCrowd .8s .1s cubic-bezier(.16,1,.3,1) both; }
+        @keyframes liCrowd { from { transform: translateY(100%); } }
+        .li-hey { position: absolute; left: 24px; right: 24px; top: calc(42% + 140px); text-align: center; font-size: 28px; font-weight: 700; letter-spacing: -.02em; animation: liRise .5s .35s cubic-bezier(.16,1,.3,1) both; }
+        @keyframes liRise { from { opacity: 0; transform: translateY(20px); } }
+        .li-wave { position: absolute; left: 50%; top: 50%; width: 10vmax; height: 10vmax; margin: -5vmax; border-radius: 50%; background: var(--accent-blue); transform: scale(16); animation: liWave .65s cubic-bezier(.6,0,.2,1); }
+        @keyframes liWave { from { transform: scale(0); } }
+        #loadin.wave .li-hey { top: 50%; font-size: 36px; margin-top: 34px; }
+        #loadin .li-face { position: absolute; left: 50%; top: 50%; width: 92px; height: 92px; margin: -74px 0 0 -46px; border-radius: 50%; border: 4px solid #fff; font-size: 28px; overflow: hidden; background: #18181b; animation: liRise .5s .3s cubic-bezier(.16,1,.3,1) both; }
+        #loadin .li-face img { width: 100%; height: 100%; object-fit: cover; }
+        #view-today.enter .td-head, #view-today.enter .td-mod { animation: liRise .6s cubic-bezier(.16,1,.3,1) both; }
+        #view-today.enter .td-mod:nth-child(2) { animation-delay: .08s; }
+        #view-today.enter .td-mod:nth-child(n+3) { animation-delay: .16s; }
+        #view-today.enter .td-bar i { animation: liGrow .8s .35s cubic-bezier(.16,1,.3,1) both; }
+        @keyframes liGrow { from { transform: scaleX(0); } }
+
+        @media (max-width: 900px) {
+            #view-today { padding: calc(22px + env(safe-area-inset-top, 0px)) 18px calc(120px + env(safe-area-inset-bottom)) !important; }
+            .td-head h1 { font-size: 28px; }
+            .td-cols { columns: 1; }
+            #viewEditorModal .modal-content { min-height: 0; max-width: none; padding: 22px 18px calc(24px + env(safe-area-inset-bottom)); }
+            /* Floating glass dock: the open tab shows its name */
+            .nav-tabs {
+                left: 14px; right: 14px; bottom: calc(12px + env(safe-area-inset-bottom)); width: auto;
+                align-items: center; padding: 5px; gap: 2px; border-radius: 40px;
+                border: 1px solid rgba(255,255,255,.12); background: rgba(24,24,33,.86); box-shadow: 0 18px 44px rgba(0,0,0,.6);
+            }
+            .nav-tab, .nav-tab:not(.active) { flex: 1 1 40px; flex-direction: row; height: 46px; padding: 0; border-radius: 30px; gap: 6px; color: #b4b4bf; }
+            .nav-tab:hover { color: #b4b4bf; }
+            .nav-tab.active, .nav-tab.active:hover { flex: 2.3 1 92px; background: rgba(255,255,255,.14); font-size: 13px; font-weight: 600; }
+            .nav-tab:not(.active) .nav-tab-label { display: none; }
+            .nav-tab svg { width: 20px; height: 20px; }
+            .cabbie-fab { bottom: calc(82px + env(safe-area-inset-bottom)); }
+            #toast { bottom: calc(92px + env(safe-area-inset-bottom)); }
+        }
+        .nav-tab.tv-hidden { display: none !important; }
+        @media (prefers-reduced-motion: reduce) {
+            #loadin, #loadin *, #view-today.enter * { animation: none !important; }
+        }
     </style>
 </head>
 <body>
+
+<!-- Load-in: covers the wait while a signed-in person's data loads. tvHideLoadIn() lifts it. -->
+<div id="loadin" aria-hidden="true"></div>
+<script>
+(function () {
+    try {
+        var q = new URLSearchParams(location.search);
+        if (q.get('card') || q.get('reset')) return;
+        var s = JSON.parse(localStorage.getItem('cab_mkt_session') || 'null');
+        if (!s || !s.token) return;
+        var exp = JSON.parse(atob(s.token.split('.')[0].replace(/-/g, '+').replace(/_/g, '/'))).exp;
+        if (!exp || exp < Date.now() / 1000) return;
+        var el = document.getElementById('loadin'), crowd = '';
+        // Enough people to fill the width at any screen shape.
+        var wide = Math.max(200, Math.round(180 * innerWidth / (innerHeight * 0.22)));
+        for (var i = 0; i < wide / 34 + 1; i++) {
+            var x = i * 34 - 4, y = 74 + (i * 37) % 38;
+            crowd += '<circle cx="' + x + '" cy="' + y + '" r="15"/><path d="M' + (x - 30) + ' 190V' + (y + 42) + 'q2-24 30-26 28 2 30 26V190z"/>';
+            if (i % 3 === 1) crowd += '<path d="M' + (x + 24) + ' ' + (y + 44) + 'L' + (x + 30) + ' ' + (y + 4) + 'L' + (x + 20) + ' ' + (y - 32) + '" stroke-width="11" stroke-linecap="round" stroke-linejoin="round" fill="none"/>';
+        }
+        el.innerHTML = [['#a855f7', -58, -34], ['#2563eb', 46, 17], ['#ec4899', -20, -9], ['#7c3aed', 70, 40]].map(function (b) {
+            return '<div class="li-beam" style="--a:' + b[1] + 'deg;--b:' + b[2] + 'deg;background:linear-gradient(transparent,' + b[0] + 'cc)"></div>';
+        }).join('') + '<img class="li-mark" src="./icon-512.png" alt=""><svg class="li-crowd" viewBox="0 0 ' + wide + ' 180" preserveAspectRatio="xMidYMax slice">' + crowd + '</svg><div class="li-hey"></div>';
+        var first = String(s.email === 'admin' ? '' : s.name || '').trim().split(/\s+/)[0];
+        el.lastChild.textContent = first ? 'Hey, ' + first : 'Welcome back';
+        el.className = 'on';
+        // Never trap anyone behind it if loading stalls.
+        setTimeout(function () { el.className = ''; }, 15000);
+    } catch (e) {}
+})();
+</script>
 
 <div class="mention-dropdown" id="mentionDropdown"></div>
 <div id="bg-container"></div>
@@ -2812,7 +2981,11 @@
                 <svg viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"/></svg>
             </button>
         </div>
-        <button class="nav-tab active" id="tab-board" data-action="switch-view" data-arg="board" aria-label="Board">
+        <button class="nav-tab active" id="tab-today" data-action="switch-view" data-arg="today" aria-label="Today">
+            <svg viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v9H4z"/><path d="M10 20v-6h4v6"/></svg>
+            <span class="nav-tab-label">Today</span>
+        </button>
+        <button class="nav-tab" id="tab-board" data-action="switch-view" data-arg="board" aria-label="Board">
             <svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="18" rx="2"/><rect x="14" y="3" width="7" height="11" rx="2"/></svg>
             <span class="nav-tab-label">Board</span>
         </button>
@@ -2851,7 +3024,8 @@
         </div>
     </nav>
 
-    <div class="app-view active board-container" id="view-board"></div>
+    <div class="app-view active" id="view-today"></div>
+    <div class="app-view board-container" id="view-board"></div>
     <div class="app-view" id="view-calendar"><div class="calendar-wrapper" id="calendar-main-wrapper"></div></div>
     <div class="app-view" id="view-duesoon" style="padding: 0 4px;">
         <div class="due-soon-wrapper" id="due-soon-content"></div>
@@ -2895,6 +3069,7 @@
                         <div class="nav-section">
                             <div class="nav-section-label">Admin</div>
                             <button class="nav-item admin-only" data-action="switch-settings-section" data-arg="admin">User Management</button>
+                            <button class="nav-item admin-only" data-action="switch-settings-section" data-arg="views">Team Views</button>
                             <button class="nav-item admin-only" data-action="switch-settings-section" data-arg="branding">Branding</button>
                             <button class="nav-item admin-only" data-action="switch-settings-section" data-arg="integrations">Integrations</button>
                             <button class="nav-item admin-only" data-action="switch-settings-section" data-arg="data">Data</button>
@@ -2926,6 +3101,15 @@
                     <input type="file" id="profilePictureInput" accept="image/*" style="display: none;" data-change-action="handle-profile-picture-upload">
                         </div>
                     </div>
+                    </div>
+
+                    <!-- Team Views (admin): what each person's Today screen and tabs look like -->
+                    <div class="settings-section" data-section="views">
+                        <div class="settings-card admin-only">
+                            <h3 class="section-title">Team Views</h3>
+                            <p style="color: var(--text-muted); font-size: 0.9rem; margin-bottom: 20px;">Choose what each person sees when they open the app. Preview shows it exactly as they see it.</p>
+                            <div id="teamViewsList"></div>
+                        </div>
                     </div>
 
                     <!-- Workspace Section -->
@@ -3197,6 +3381,7 @@
                     </div>
                     <input type="checkbox" id="hideListsToggle" data-change-action="toggle-hide-lists-preference" style="width: 20px; height: 20px; cursor: pointer;">
                 </div>
+                            <button class="btn-outline" style="width: 100%; border-color: #A78BFA; color: #A78BFA; margin-bottom: 10px;" data-tv="edit-mine">Customize My View</button>
                             <button class="btn-outline" style="width: 100%; border-color: #A78BFA; color: #A78BFA; margin-bottom: 10px;" data-action="change-my-password">Change My Password</button>
                             <button class="btn-outline" style="width: 100%; border-color: #FF3B30; color: #FF3B30;" data-action="logout">Sign Out</button>
                         </div>
@@ -3998,6 +4183,7 @@
     // the new baseline. Re-renders the board if other people changed anything visible.
     function _rebaseOnRemote(remote) {
         const base = _serverBaseline || {};
+        const remoteChangedViews = !_deepEqual(base.notifPrefs?._views, remote.notifPrefs?._views);
         const merged = _merge3(base, appData, remote);
         if (merged !== appData) {
             _rebaseOpenTask(base.tasks, remote.tasks, merged.tasks);
@@ -4008,6 +4194,10 @@
         }
         const remoteChangedBoard = ['tasks', 'columns', 'boards'].some(k => !_deepEqual(base[k], remote[k]));
         _serverBaseline = _clone(remote);
+        if (isDatabaseLoaded && isAuthenticated) {
+            if (remoteChangedViews) tvApply();
+            if (remoteChangedViews || remoteChangedBoard) queueToday();
+        }
         if (remoteChangedBoard && isDatabaseLoaded && !draggedTaskId && typeof renderBoard === 'function') {
             try { renderBoard(); } catch (e) { console.warn('Re-render after merging remote changes failed:', e); }
         }
@@ -4020,7 +4210,7 @@
         _dataOpChain = p.catch(() => {});
         return p;
     }
-    let currentView = 'board';
+    let currentView = 'today';
     let calDate = new Date();
     let calendarMode = 'grid';
     let calendarType = 'events';
@@ -4564,13 +4754,14 @@
         return true;
     }
 
-    // When deferVisualClose is true, the caller (the auto-login "Welcome Home" sequence)
+    // When deferVisualClose is true, the caller (playLoginZoomSequence)
     // takes over fading the overlay itself once its animation finishes.
     function closeLoginOverlay(deferVisualClose = false) {
         if (!deferVisualClose) {
             document.getElementById('login-overlay').style.opacity = '0';
             setTimeout(() => { document.getElementById('login-overlay').style.display = 'none'; }, 500);
         }
+        _tvStarted = false;
         // Reload cleared notification IDs for the now-logged-in user
         _loadClearedIds();
         resetCabbieChatState();
@@ -4581,15 +4772,17 @@
         autoPromptNotifPermission();
     }
 
-    // "Welcome Home" sequence: the form morphs into an "Authenticating" state,
-    // then zooms into a full-screen welcome message before the real app is
-    // revealed. Shared by returning-user auto-login, manual email/password
-    // sign-in, and first-time account setup — performAction runs the actual
+    // Sign-in sequence: the form morphs into an "Authenticating" state, then
+    // tvWelcome() washes the person's colour over the screen and reveals the app.
+    // Shared by email/password sign-in and first-time account setup — performAction runs the actual
     // auth logic (sync or async) and should resolve truthy on success.
     function playLoginZoomSequence(performAction, panelId = 'login-overlay-main', options = {}) {
-        const { authenticatingText = 'Authenticating', revertText = 'Sign In', delayMs = 2500 } = options;
+        const { authenticatingText = 'Authenticating', revertText = 'Sign In', delayMs = 500 } = options;
         const panel = document.getElementById(panelId);
-        if (!panel || !window.gsap) { performAction(); return; }
+        if (!panel || !window.gsap) {
+            Promise.resolve(performAction()).then(ok => { if (ok) tvWelcome(); });
+            return;
+        }
 
         const btn = panel.querySelector('.btn-action');
         const btnText = btn ? btn.querySelector('.btn-text') : null;
@@ -4616,16 +4809,7 @@
                 return;
             }
 
-            const bgPhoto = document.getElementById('login-bg-photo');
-            if (bgPhoto) bgPhoto.style.animation = 'none'; // stop the CSS zoom loop so GSAP's scale isn't fought over
-
-            gsap.timeline()
-                .to(panel, { scale: 3, opacity: 0, duration: 1.3, ease: 'power4.in' })
-                .to(bgPhoto, { scale: 1.5, duration: 1.5, ease: 'power4.in' }, '-=1')
-                .call(() => {
-                    document.getElementById('login-overlay').style.opacity = '0';
-                    setTimeout(() => { document.getElementById('login-overlay').style.display = 'none'; }, 500);
-                }, null, '-=.6');
+            tvWelcome();
         }, delayMs);
     }
 
@@ -4863,6 +5047,7 @@
 
     function logout() {
         logUserActivity('logout', 'Logged out');
+        tvReset();
         isAuthenticated = false;
         currentUserRole = null;
         currentUserEmail = null;
@@ -5061,9 +5246,10 @@
 
     function toggleHideListsPreference() {
         const checkbox = document.getElementById('hideListsToggle');
-        appData.notifPrefs = appData.notifPrefs || {};
-        appData.notifPrefs.hideUnassignedLists = checkbox.checked;
-        saveData();
+        // Saved with this person's view. It used to be one shared value, so one
+        // person's choice changed the board for everyone.
+        const own = appData.notifPrefs?._views?.[currentUserEmail] || {};
+        tvStore({ [currentUserEmail]: { ...own, hideLists: checkbox.checked } });
         renderBoard();
         showToast(checkbox.checked ? 'Hiding lists you\'re not part of' : 'Showing all lists');
     }
@@ -5071,7 +5257,7 @@
     function initHideListsToggle() {
         const checkbox = document.getElementById('hideListsToggle');
         if (checkbox) {
-            checkbox.checked = appData.notifPrefs?.hideUnassignedLists || false;
+            checkbox.checked = tvView(currentUserEmail).hideLists;
         }
     }
 
@@ -5080,6 +5266,7 @@
     // picks up their changes too.
     let _queuedSave = null;
     function saveData() {
+        queueToday();
         if (_queuedSave) return _queuedSave;
         const p = _runDataOpExclusive(() => { _queuedSave = null; return _saveDataNow(); });
         _queuedSave = p;
@@ -5256,6 +5443,7 @@
         if (viewEl) viewEl.classList.add('active');
         
 
+        if (viewName === 'today') { _tvTicked.clear(); renderToday(); }
         if (viewName === 'board') renderBoard();
         if (viewName === 'calendar') renderCalendar();
         if (viewName === 'settings') { renderSettings(); renderUserProfile(); }
@@ -5363,6 +5551,7 @@
         checkDueSoonAutomations();
         applyBoardBackground();
         renderTopbar();
+        tvOnRender();
         switchView(currentView);
         updateCabbieVisibility();
     }
@@ -6062,7 +6251,7 @@
         let boardCols = appData.columns.filter(c => c.boardId === appData.activeBoardId).sort((a, b) => a.order - b.order);
 
         // Filter columns based on user preference to hide lists they're not part of
-        const hideUnassignedLists = appData.notifPrefs?.hideUnassignedLists;
+        const hideUnassignedLists = tvView(currentUserEmail).hideLists;
         if (hideUnassignedLists && currentUserEmail && currentUserEmail !== 'admin') {
             const userIdentifiers = [
                 currentUserName,
@@ -6627,6 +6816,7 @@
             if (autoSyncCheckbox) autoSyncCheckbox.checked = !!(appData.settings && appData.settings.googleCalendarAutoSync);
 
             renderUserList();
+            renderTeamViews();
             renderListVisibilityControls();
             loadDefaultWorkspaceSelect();
         }
@@ -8265,6 +8455,9 @@
             `- Change the shared workspace password: Settings -> Password (admin-only) -> "Change Workspace Password".`,
             `- Change your own login password: Settings -> My Account -> "Change My Password".`,
             `- Set which workspace loads by default: Settings -> Password/Security section -> "Default Workspace" dropdown (admin-only).`,
+            `- Today screen: the first tab. Shows the next event, overdue cards, checklist items assigned to you, posts going out this week and more.`,
+            `- Customize your Today screen, color, tabs and opening tab: Today -> sliders button (or Settings -> My Account -> "Customize My View").`,
+            `- Change, lock or preview another person's view, or set the team default: Settings -> Team Views (admin-only).`,
             `- Create a card: click "+ Add Task" at the bottom of any list on the board.`,
             `- Create a list/column: board view -> "+ Add List" at the end of the columns.`,
             `- Rename/reassign/reorder a list: click that list's edit icon -> "Edit List".`,
@@ -12471,7 +12664,7 @@
         // on a shared device that prefills the forgot-password form with the
         // previous user's email, and one tap then mails the reset to them.
         document.getElementById('loginEmail').value = sess.email === 'admin' ? '' : sess.email;
-        handleAutoLogin();
+        handleAutoLogin().finally(tvHideLoadIn);
     }
 
     window.onload = async () => {
@@ -13390,6 +13583,399 @@
         const el = e.target.closest('[data-normal-style]');
         if (el) applyDataStyle(el, el.dataset.normalStyle);
     });
+</script>
+<!-- ── Personal views: Today screen, per-person layout, admin Team Views, load-in ── -->
+<div id="viewEditorModal" class="modal-overlay" data-action="close-modal" data-arg="viewEditorModal">
+    <div class="modal-content" role="dialog" aria-modal="true" aria-label="Customize view" id="viewEditorBody" data-action="stop-propagation"></div>
+</div>
+<script>
+    // Saved layouts live in appData.notifPrefs._views, keyed by email, because
+    // notif_prefs already stores free-form JSON per key (like `_global`), so no
+    // database change is needed. '*' is the team default an admin can set.
+    const TV_MODULES = {
+        hero: 'Next event', late: 'Needs attention', mine: 'My checklist', approve: 'Ready for approval',
+        week: 'Going out this week', ready: 'Event readiness', team: 'Team workload', next: 'Next up'
+    };
+    const TV_ACCENTS = { blue: ['#2563eb', '#1d4ed8'], violet: ['#7c3aed', '#6d28d9'], pink: ['#be185d', '#9d174d'], orange: ['#c2410c', '#9a3412'], teal: ['#0f766e', '#115e59'] };
+    const TV_TABS = { board: 'Board', calendar: 'Calendar', duesoon: 'Due Soon' };
+    const TV_DAY = 86400000;
+
+    let _tvPreview = null;      // email being previewed by an admin
+    let _tvStarted = false;     // opening tab applied for this sign-in
+    let _tvDraft = null;        // { email, view } open in the editor
+    let _tvTicked = new Set();  // items checked off on this visit, kept visible so they can be undone
+
+    // ── Layouts ──
+    function tvEmail() { return _tvPreview || currentUserEmail || ''; }
+    function tvUser(email) { return (appData.settings?.users || []).find(u => (u.email || '').toLowerCase() === String(email).toLowerCase()); }
+    function tvName(email) {
+        if (email === '*') return 'Team default';
+        if (email === 'admin') return 'Admin';
+        if (email === currentUserEmail && currentUserName) return currentUserName;
+        return tvUser(email)?.name || String(email).split('@')[0];
+    }
+    function tvFirst(email) { return tvName(email).trim().split(/\s+/)[0]; }
+    function tvIsAdmin(email) { return email === 'admin' || (email === currentUserEmail ? currentUserRole === 'admin' : tvUser(email)?.role === 'admin'); }
+
+    function tvRoleDefault(email) {
+        const on = tvIsAdmin(email)
+            ? ['hero', 'late', 'approve', 'mine', 'week', 'team', 'ready']
+            : ['hero', 'mine', 'week', 'late', 'ready'];
+        return { accent: 'blue', on, order: on, start: 'today', hide: [], scope: 'all', locked: false };
+    }
+
+    // Always returns a complete, valid layout, whatever is stored.
+    function tvView(email) {
+        const saved = (appData.notifPrefs && appData.notifPrefs._views) || {};
+        const v = Object.assign(tvRoleDefault(email), saved['*'] || {}, saved[email] || {});
+        const known = k => Object.prototype.hasOwnProperty.call(TV_MODULES, k);
+        const order = [...new Set((Array.isArray(v.order) ? v.order : []).filter(known))];
+        Object.keys(TV_MODULES).forEach(k => { if (!order.includes(k)) order.push(k); });
+        const hide = (Array.isArray(v.hide) ? v.hide : []).filter(k => TV_TABS[k]);
+        return {
+            accent: TV_ACCENTS[v.accent] ? v.accent : 'blue',
+            on: (Array.isArray(v.on) ? v.on : []).filter(known), order, hide,
+            start: TV_TABS[v.start] && !hide.includes(v.start) ? v.start : 'today',
+            scope: v.scope === 'mine' ? 'mine' : 'all',
+            locked: !!v.locked && !tvIsAdmin(email),
+            hideLists: typeof v.hideLists === 'boolean' ? v.hideLists : !!appData.notifPrefs?.hideUnassignedLists
+        };
+    }
+
+    // Writes one or more layouts (null removes one) in a single save.
+    async function tvStore(changes) {
+        ensureNotifStructures();
+        const views = Object.assign({}, appData.notifPrefs._views);
+        Object.entries(changes).forEach(([k, v]) => { if (v) views[k] = v; else delete views[k]; });
+        appData.notifPrefs._views = views;
+        tvApply();
+        const res = await saveData();
+        return !(res && res.error);
+    }
+
+    // Accent colour and visible tabs for whoever is signed in (or previewed).
+    function tvApply() {
+        if (!currentUserEmail) return;
+        const v = tvView(tvEmail()), root = document.documentElement.style, [c, hover] = TV_ACCENTS[v.accent];
+        root.setProperty('--accent', c); root.setProperty('--accent-blue', c);
+        root.setProperty('--accent-blue-hover', hover); root.setProperty('--gradient-accent', c);
+        Object.keys(TV_TABS).forEach(t => document.getElementById('tab-' + t)?.classList.toggle('tv-hidden', v.hide.includes(t)));
+    }
+
+    function tvOnRender() {
+        tvApply();
+        if (_tvStarted) return;
+        _tvStarted = true;
+        currentView = tvView(currentUserEmail).start;
+    }
+
+    function tvReset() {
+        _tvStarted = false; _tvPreview = null; _tvDraft = null; _tvTicked.clear();
+        ['--accent', '--accent-blue', '--accent-blue-hover', '--gradient-accent'].forEach(p => document.documentElement.style.removeProperty(p));
+    }
+
+    // ── What Today shows ──
+    function tvIds(email) {
+        return [tvName(email), email, String(email).split('@')[0]].filter(Boolean).map(s => s.trim().toLowerCase());
+    }
+    function tvHas(list, ids) { return (Array.isArray(list) ? list : [list]).some(n => n && ids.includes(String(n).trim().toLowerCase())); }
+
+    function tvData(email) {
+        const ids = tvIds(email), v = tvView(email), now = Date.now();
+        const cols = new Map(appData.columns.map(c => [c.id, c]));
+        const open = appData.tasks.filter(t => t.boardId === appData.activeBoardId && !t.completed
+            && (cols.get(t.columnId)?.title || '').trim().toLowerCase() !== 'completed');
+        const isMine = t => {
+            const c = cols.get(t.columnId);
+            return tvHas(t.members, ids) || (c && (tvHas(c.members, ids) || tvHas(c.assignedTo, ids)))
+                || (t.checklist || []).some(i => tvHas(i.assignedTo, ids));
+        };
+        const shown = v.scope === 'mine' ? open.filter(isMine) : open;
+        const dated = shown.map(t => ({ t, at: t.dueDate ? new Date(t.dueDate).getTime() : NaN })).filter(x => !isNaN(x.at));
+        const posts = [];
+        shown.forEach(t => Object.entries(normalizePostingSchedule(t.postingSchedule)).forEach(([type, dates]) =>
+            dates.forEach(d => {
+                const at = new Date(d).getTime();
+                if (at >= now && at <= now + 7 * TV_DAY) posts.push({ t, type, at });
+            })));
+        return {
+            open, cols,
+            upcoming: dated.filter(x => x.at >= now).sort((a, b) => a.at - b.at),
+            late: dated.filter(x => x.at < now).sort((a, b) => b.at - a.at),
+            posts: posts.sort((a, b) => a.at - b.at),
+            mine: open.flatMap(t => (t.checklist || []).map(item => ({ t, item })))
+                .filter(({ item }) => tvHas(item.assignedTo, ids) && (!item.done || _tvTicked.has(item.id))),
+            // An approval step is ready once every step above it is done.
+            approve: shown.flatMap(t => {
+                const list = t.checklist || [], i = list.findIndex(x => (!x.done || _tvTicked.has(x.id)) && /\bapprov|\bsign[- ]?off/i.test(x.text || ''));
+                return i > -1 && list.slice(0, i).every(x => x.done) ? [{ t, item: list[i] }] : [];
+            })
+        };
+    }
+
+    const tvPlural = (n, w) => n + ' ' + w + (n === 1 ? '' : 's');
+    const tvWhen = at => new Intl.DateTimeFormat('en-US', { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }).format(at);
+    function tvDays(at) {
+        const day = x => { const d = new Date(x); return Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()); };
+        return Math.round((day(at) - day(Date.now())) / TV_DAY);
+    }
+    const tvAttr = s => escapeHtml(String(s ?? '')).replace(/"/g, '&quot;');
+    const tvDone = t => (t.checklist || []).filter(i => i.done).length;
+    const tvBar = pct => `<span class="td-bar"><i style="width:${Math.round(pct)}%"></i></span>`;
+    const tvOpenAttrs = t => `data-action="open-task-modal" data-col-id="${tvAttr(t.columnId)}" data-task-id="${tvAttr(t.id)}"`;
+    const tvCheck = (act, on, label) => `<button class="td-check" ${act} aria-pressed="${!!on}" aria-label="${tvAttr(label)}"><i><svg viewBox="0 0 24 24"><path d="M5 13l4 4L19 7"/></svg></i></button>`;
+    const TV_POST = {
+        story: ['IG Story', '#a13ddb', '<circle cx="12" cy="12" r="8"/><path d="M12 9v6M9 12h6"/>'],
+        photo: ['IG Photo', '#0a6fe0', '<rect x="4" y="6" width="16" height="13" rx="2"/><path d="M4 16l5-5 4 4 2-2 5 4"/>'],
+        reel: ['IG Reel', '#e0204a', '<rect x="5" y="4" width="14" height="16" rx="2"/><path d="M10 9l5 3-5 3z"/>']
+    };
+    const tvPanel = (rows, cls = '') => `<div class="td-panel ${cls}">${rows.join('')}</div>`;
+    const tvMore = n => n > 5 ? `<button class="td-link" data-action="switch-view" data-arg="duesoon">See all ${n}</button>` : '';
+    const tvItemRow = ({ t, item }) => `<div class="td-row">${tvCheck(`data-tv="item" data-task="${tvAttr(t.id)}" data-item="${tvAttr(item.id)}"`, item.done, item.text)}
+        <button class="td-open ${item.done ? 'done' : ''}" ${tvOpenAttrs(t)}><b>${escapeHtml(item.text || '')}</b><small>${escapeHtml(t.title || '')}</small></button></div>`;
+
+    // Each returns [html, heading extra], or null when there is nothing to show.
+    const TV_RENDER = {
+        hero(d) {
+            const e = d.upcoming[0];
+            if (!e) return [`<div class="td-empty">No events with a due date coming up.<button class="td-link" data-action="switch-view" data-arg="board">Go to the board</button></div>`];
+            const n = tvDays(e.at), list = e.t.checklist || [], done = tvDone(e.t);
+            return [`<button class="td-hero" ${tvOpenAttrs(e.t)}>
+                <span class="td-art">${tvBeams()}<span class="td-title">${escapeHtml(e.t.title || '')}</span>${e.t.coverImage ? `<img src="${tvAttr(e.t.coverImage)}" alt="" data-error-action="img-remove-self">` : ''}</span>
+                <span class="td-hero-txt"><span class="td-hero-top"><span><b>${escapeHtml(e.t.title || '')}</b><span class="td-sub">${tvWhen(e.at)}${e.t.eventLocation ? ', ' + escapeHtml(e.t.eventLocation) : ''}</span></span>
+                <span class="td-count">${n < 1 ? '<strong>Today</strong>' : `<strong>${n}</strong>${n === 1 ? 'day' : 'days'} to go`}</span></span>
+                ${list.length ? tvBar(done / list.length * 100) + `<span class="td-sub">${done} of ${list.length} checklist items done</span>` : ''}</span></button>`];
+        },
+        late(d) {
+            if (!d.late.length) return null;
+            return [tvPanel(d.late.slice(0, 5).map(({ t, at }) => {
+                const n = -tvDays(at);
+                return `<div class="td-row">${tvCheck(`data-tv="complete" data-task="${tvAttr(t.id)}"`, false, 'Complete ' + (t.title || ''))}
+                    <button class="td-open" ${tvOpenAttrs(t)}><b>${escapeHtml(t.title || '')}</b><small class="late">${n < 1 ? 'Due earlier today' : tvPlural(n, 'day') + ' late'}</small></button></div>`;
+            }), 'late'), tvMore(d.late.length)];
+        },
+        mine: d => d.mine.length ? [tvPanel(d.mine.map(tvItemRow))] : [`<div class="td-empty">Nothing on your list. Checklist items assigned to you show up here.</div>`],
+        approve: d => d.approve.length ? [tvPanel(d.approve.map(tvItemRow))] : null,
+        week: d => d.posts.length ? [tvPanel(d.posts.map(({ t, type, at }) => `<div class="td-row"><span class="td-post" style="background:${TV_POST[type][1]}"><svg viewBox="0 0 24 24">${TV_POST[type][2]}</svg></span>
+            <button class="td-open" ${tvOpenAttrs(t)}><b>${escapeHtml(t.title || '')}</b><small>${TV_POST[type][0]}, ${tvWhen(at)}</small></button></div>`))] : null,
+        ready(d) {
+            const l = d.upcoming.filter(x => (x.t.checklist || []).length).slice(0, 5);
+            return l.length ? [tvPanel(l.map(({ t, at }) => `<button class="td-ready" ${tvOpenAttrs(t)}><span class="td-line"><span>${escapeHtml(t.title || '')}</span><span class="td-sub">${tvDone(t)} of ${t.checklist.length} done, ${tvDays(at) < 1 ? 'today' : tvPlural(tvDays(at), 'day')}</span></span>${tvBar(tvDone(t) / t.checklist.length * 100)}</button>`))] : null;
+        },
+        team(d) {
+            const l = (appData.settings?.users || []).filter(u => u.name).map(u => {
+                const ids = tvIds(u.email);
+                return { u, cards: d.open.filter(t => tvHas(t.members, ids)).length, items: d.open.reduce((n, t) => n + (t.checklist || []).filter(i => !i.done && tvHas(i.assignedTo, ids)).length, 0) };
+            }).sort((a, b) => b.cards + b.items - a.cards - a.items);
+            const max = Math.max(1, ...l.map(x => x.cards + x.items));
+            return l.length ? [tvPanel(l.map(x => `<div class="td-load"><span class="td-line"><span class="td-who"><span class="avatar">${getAvatarContent(x.u.name)}</span>${escapeHtml(x.u.name)}</span><span class="td-sub">${tvPlural(x.cards, 'card')}, ${tvPlural(x.items, 'task')}</span></span>${tvBar((x.cards + x.items) / max * 100)}</div>`))] : null;
+        },
+        next(d, v) {
+            const l = d.upcoming.slice(v.on.includes('hero') ? 1 : 0);
+            return l.length ? [tvPanel(l.slice(0, 5).map(({ t, at }) => `<div class="td-row"><button class="td-open" ${tvOpenAttrs(t)}><b>${escapeHtml(t.title || '')}</b><small>${tvWhen(at)}${t.eventLocation ? ', ' + escapeHtml(t.eventLocation) : ''}</small></button></div>`)), tvMore(l.length)] : null;
+        }
+    };
+
+    function tvBeams() {
+        return [['#a855f7', -58, -34], ['#2563eb', 46, 17], ['#ec4899', -20, -9], ['#7c3aed', 70, 40]]
+            .map(([c, a, b]) => `<span class="li-beam" style="--a:${a}deg;--b:${b}deg;background:linear-gradient(transparent,${c}cc)"></span>`).join('');
+    }
+
+    function tvSummary(d) {
+        const left = d.mine.filter(x => !x.item.done).length, parts = [];
+        if (left) parts.push(tvPlural(left, 'task') + ' on your list');
+        if (d.late.length) parts.push(tvPlural(d.late.length, 'card') + ' overdue');
+        if (d.posts.length) parts.push(tvPlural(d.posts.length, 'post') + ' this week');
+        return parts.slice(0, 2).join(', ') || 'You are all caught up';
+    }
+
+    function renderToday() {
+        const el = document.getElementById('view-today');
+        if (!el || !isAuthenticated) return;
+        const email = tvEmail(), v = tvView(email), d = tvData(email), top = el.scrollTop, h = new Date().getHours();
+        const mods = v.order.filter(k => v.on.includes(k)).map(k => {
+            const r = TV_RENDER[k](d, v);
+            return r ? `<section class="td-mod">${k === 'hero' ? '' : `<h2><span>${TV_MODULES[k]}</span>${r[1] || ''}</h2>`}${r[0]}</section>` : '';
+        }).join('');
+        const canEdit = !_tvPreview && !v.locked;
+        el.innerHTML = `<div class="td-wrap">
+            ${_tvPreview ? `<div class="td-preview"><span>Previewing ${escapeHtml(tvFirst(email))}’s view</span><button data-tv="exit-preview">Exit preview</button></div>` : ''}
+            <div class="td-head"><div><h1>Good ${h < 12 ? 'morning' : h < 17 ? 'afternoon' : 'evening'}, ${escapeHtml(tvFirst(email))}</h1><p>${tvSummary(d)}</p></div>
+            ${canEdit ? `<button class="icon-btn" data-tv="edit-mine" aria-label="Customize Today" title="Customize Today"><svg viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg></button>` : ''}</div>
+            <div class="td-cols">${mods || `<div class="td-empty">Nothing to show right now.${canEdit ? '<button class="td-link" data-tv="edit-mine">Choose what appears</button>' : ''}</div>`}</div></div>`;
+        el.scrollTop = top;
+    }
+
+    // Coalesces bursts of saves/merges into one redraw.
+    let _tvQueued = false;
+    function queueToday() {
+        if (_tvQueued || currentView !== 'today') return;
+        _tvQueued = true;
+        // Redrawing during the entrance would restart its animation, so let it finish.
+        const entering = document.getElementById('view-today').classList.contains('enter');
+        setTimeout(() => { _tvQueued = false; if (currentView === 'today') renderToday(); }, entering ? 1300 : 0);
+    }
+
+    function tvToggleItem(taskId, itemId) {
+        const task = appData.tasks.find(t => t.id === taskId), item = task?.checklist?.find(i => i.id === itemId);
+        if (!item) return;
+        item.done = !item.done;
+        if (item.done) {
+            _tvTicked.add(itemId);
+            processAutomations(task, 'checklist_completed');
+            if (task.checklist.every(c => c.done)) {
+                notifyCardMembers(task, 'checklist', 'Checklist complete!', (currentUserName || 'Someone') + ' completed all items on: ' + (task.title || 'Untitled'));
+            }
+        }
+        saveData();
+    }
+
+    // ── View editor (own screen, or anyone's for admins) ──
+    function tvEdit(email) {
+        if (email !== currentUserEmail && currentUserRole !== 'admin') return;
+        if (email === currentUserEmail && tvView(email).locked) { showToast('Your view is set by an admin'); return; }
+        _tvDraft = { email, view: _clone(tvView(email)) };
+        tvDrawEditor();
+        openModal('viewEditorModal');
+    }
+
+    function tvDrawEditor() {
+        const { email, view: v } = _tvDraft, other = email !== currentUserEmail, admin = currentUserRole === 'admin';
+        const body = document.getElementById('viewEditorBody'), top = body.scrollTop, focus = document.activeElement?.dataset?.k;
+        const sw = (act, on, label) => `<button class="ve-sw" role="switch" aria-checked="${!!on}" aria-label="${tvAttr(label)}" data-tv="${act}" data-k="${act}"><i></i></button>`;
+        body.style.setProperty('--ve-accent', TV_ACCENTS[v.accent][0]);
+        body.innerHTML = `
+            <div class="ve-top"><h2>${other ? escapeHtml(tvName(email)) : 'Your view'}</h2><button class="close-modal" style="position:static" data-tv="cancel" aria-label="Close">&times;</button></div>
+            ${email === '*' ? '<p class="td-sub">Used by everyone who doesn’t have their own layout, including new people.</p>' : ''}
+            <div class="ve-label">Color</div>
+            <div class="ve-sws">${Object.entries(TV_ACCENTS).map(([k, c]) => `<button data-tv="accent:${k}" data-k="accent:${k}" aria-label="${k}" aria-pressed="${v.accent === k}" style="background:${c[0]}"></button>`).join('')}</div>
+            <div class="ve-label">On the Today screen</div>
+            <div class="ve-list">${v.order.map((k, i) => `<div class="ve-row"><span>${TV_MODULES[k]}</span>
+                <button class="ve-mv" data-tv="up:${k}" data-k="up:${k}" ${i ? '' : 'disabled'} aria-label="Move ${TV_MODULES[k]} up">↑</button>
+                <button class="ve-mv" data-tv="down:${k}" data-k="down:${k}" ${i < v.order.length - 1 ? '' : 'disabled'} aria-label="Move ${TV_MODULES[k]} down">↓</button>
+                ${sw('mod:' + k, v.on.includes(k), 'Show ' + TV_MODULES[k])}</div>`).join('')}</div>
+            <div class="ve-label">Opens on</div>
+            <select id="veStart" class="modern-input" style="width:100%" aria-label="Opens on">${Object.entries({ today: 'Today', ...TV_TABS }).filter(([k]) => !v.hide.includes(k)).map(([k, l]) => `<option value="${k}" ${v.start === k ? 'selected' : ''}>${l}</option>`).join('')}</select>
+            <div class="ve-label">Tabs and cards</div>
+            <div class="ve-list">${Object.entries(TV_TABS).map(([k, l]) => `<div class="ve-row"><span>${l} tab</span>${sw('tab:' + k, !v.hide.includes(k), l + ' tab')}</div>`).join('')}
+                <div class="ve-row"><span>Only their own cards<small>Today leaves out cards and lists they’re not on</small></span>${sw('scope', v.scope === 'mine', 'Only their own cards')}</div>
+                <div class="ve-row"><span>Hide lists they’re not part of<small>On the board</small></span>${sw('hidelists', v.hideLists, 'Hide lists they are not part of')}</div>
+                ${admin && other && !tvIsAdmin(email) ? `<div class="ve-row"><span>Lock this layout<small>${email === '*' ? 'People can’t change it themselves' : escapeHtml(tvFirst(email)) + ' can’t change it'}</small></span>${sw('lock', v.locked, 'Lock this layout')}</div>` : ''}</div>
+            <div class="ve-more"><button class="td-link" style="margin:0" data-tv="reset">Reset to default</button>${admin && email !== '*' ? '<button class="td-link" style="margin:0" data-tv="all">Use for the whole team</button>' : ''}</div>
+            <div class="ve-foot"><button class="btn-outline" data-tv="cancel">Cancel</button><button class="btn-action" data-tv="save">Save</button></div>`;
+        if (!other) body.innerHTML = body.innerHTML.replace('Only their own cards<small>Today leaves out cards and lists they’re not on', 'Only my own cards<small>Today leaves out cards and lists you’re not on').replace('Hide lists they’re not part of', 'Hide lists I’m not part of');
+        body.scrollTop = top;
+        if (focus) body.querySelector(`[data-k="${focus}"]`)?.focus({ preventScroll: true });
+    }
+
+    async function tvFinish(changes, message) {
+        closeModal(null, 'viewEditorModal');
+        _tvDraft = null;
+        const ok = await tvStore(changes);
+        renderTeamViews(); initHideListsToggle();
+        if (currentView === 'board') renderBoard();
+        queueToday();
+        showToast(ok ? message : 'Could not save. Check your connection and try again.');
+    }
+
+    async function tvEditorAction(act, arg) {
+        const { email, view: v } = _tvDraft, toggle = (l, k) => l.includes(k) ? l.filter(x => x !== k) : [...l, k];
+        const label = email === currentUserEmail ? 'Your view is saved' : email === '*' ? 'Team default saved' : tvFirst(email) + '’s view is saved';
+        switch (act) {
+            case 'accent': v.accent = arg; break;
+            case 'mod': v.on = toggle(v.on, arg); break;
+            case 'up': case 'down': {
+                const i = v.order.indexOf(arg), j = i + (act === 'up' ? -1 : 1);
+                if (j < 0 || j >= v.order.length) return;
+                [v.order[i], v.order[j]] = [v.order[j], v.order[i]]; break;
+            }
+            case 'tab': v.hide = toggle(v.hide, arg); if (v.hide.includes(v.start)) v.start = 'today'; break;
+            case 'scope': v.scope = v.scope === 'mine' ? 'all' : 'mine'; break;
+            case 'hidelists': v.hideLists = !v.hideLists; break;
+            case 'lock': v.locked = !v.locked; break;
+            case 'cancel': closeModal(null, 'viewEditorModal'); _tvDraft = null; return;
+            case 'save': return tvFinish({ [email]: v }, label);
+            case 'reset': return tvFinish({ [email]: null }, email === '*' ? 'Team default reset' : 'Back to the default layout');
+            case 'all': {
+                if (!await showConfirm('Use for the whole team', 'This replaces everyone’s layout, including ones people set up themselves.', 'Replace all', true)) return;
+                const changes = {};
+                Object.keys(appData.notifPrefs?._views || {}).forEach(k => { changes[k] = null; });
+                changes['*'] = { ...v, locked: false };
+                return tvFinish(changes, 'Everyone now has this layout');
+            }
+        }
+        tvDrawEditor();
+    }
+
+    // ── Admin: Settings → Team Views ──
+    function renderTeamViews() {
+        const box = document.getElementById('teamViewsList');
+        if (!box || currentUserRole !== 'admin') return;
+        const saved = appData.notifPrefs?._views || {};
+        const people = ['*', ...new Set([currentUserEmail, ...(appData.settings.users || []).map(u => u.email)])];
+        box.innerHTML = people.map(email => {
+            const v = tvView(email), on = v.order.filter(k => v.on.includes(k));
+            const note = [on.length ? on.slice(0, 3).map(k => TV_MODULES[k]).join(', ') + (on.length > 3 ? ` and ${on.length - 3} more` : '') : 'Today is empty',
+                v.locked ? 'Locked' : '', email !== '*' && !saved[email] ? 'Using the default' : ''].filter(Boolean);
+            return `<div class="tv-person"><span class="tv-thumb" style="--c:${TV_ACCENTS[v.accent][0]}" aria-hidden="true">${on.slice(0, 6).map(k => `<i class="${k === 'hero' ? 'big' : ''}"></i>`).join('')}</span>
+                <span class="tv-info"><b>${escapeHtml(tvName(email))}${email === currentUserEmail ? ' (you)' : ''}</b><span class="td-sub">${note.map(escapeHtml).join('. ')}</span></span>
+                <span class="tv-btns"><button class="btn-outline" data-tv="edit" data-email="${tvAttr(email)}">Edit</button>${email === '*' ? '' : `<button class="btn-outline" data-tv="preview" data-email="${tvAttr(email)}">Preview</button>`}</span></div>`;
+        }).join('');
+    }
+
+    function tvSetPreview(email) {
+        if (email && currentUserRole !== 'admin') return;
+        _tvPreview = email && email !== currentUserEmail ? email : null;
+        _tvTicked.clear();
+        tvApply();
+        switchView(email ? 'today' : 'settings');
+    }
+
+    document.addEventListener('click', e => {
+        const el = e.target.closest('[data-tv]');
+        if (!el || !isAuthenticated) return;
+        const [act, arg] = el.dataset.tv.split(':');
+        if (act === 'item' || act === 'complete') {
+            if (_tvPreview) { showToast('Exit the preview to check things off'); return; }
+            if (act === 'item') tvToggleItem(el.dataset.task, el.dataset.item); else toggleComplete(el.dataset.task, e);
+        }
+        else if (act === 'edit-mine') tvEdit(currentUserEmail);
+        else if (act === 'edit') tvEdit(el.dataset.email);
+        else if (act === 'preview') tvSetPreview(el.dataset.email);
+        else if (act === 'exit-preview') tvSetPreview(null);
+        else if (_tvDraft) tvEditorAction(act, arg);
+    });
+    document.addEventListener('change', e => { if (e.target.id === 'veStart' && _tvDraft) _tvDraft.view.start = e.target.value; });
+
+    // ── Load-in ──
+    // Signed-in visitors see it only while their data is loading (it adds no wait);
+    // see #loadin near the top of <body>. After signing in, the person's colour
+    // washes over the form and lifts to reveal their first screen.
+    const tvCalm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+    function tvEnter() {
+        const el = document.getElementById('view-today');
+        el.classList.add('enter');
+        setTimeout(() => el.classList.remove('enter'), 1300);
+    }
+    function tvHideLoadIn() {
+        const el = document.getElementById('loadin');
+        if (!el.classList.contains('on') || el.classList.contains('out')) return;
+        if (tvCalm()) { el.className = ''; return; }
+        el.classList.add('out');
+        if (isAuthenticated) tvEnter();
+        setTimeout(() => { el.className = ''; }, 500);
+    }
+    function tvWelcome() {
+        const el = document.getElementById('loadin'), login = document.getElementById('login-overlay');
+        const reveal = () => { login.style.opacity = '0'; login.style.display = 'none'; };
+        if (tvCalm()) { reveal(); return; }
+        tvApply();
+        el.innerHTML = `<div class="li-wave"></div><div class="avatar li-face">${getAvatarContent(currentUserName || '')}</div><div class="li-hey">Hey, ${escapeHtml(tvFirst(currentUserEmail))}</div>`;
+        el.style.background = 'transparent';
+        el.className = 'on wave';
+        setTimeout(reveal, 650);
+        setTimeout(() => { tvHideLoadIn(); setTimeout(() => { el.style.background = ''; }, 520); }, 1350);
+    }
 </script>
 <!-- AI Orb: live WebGL plasma sphere rendered inside the Cabbie AI floating button -->
 <style>
