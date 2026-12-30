@@ -2786,8 +2786,9 @@
         .c-avs { display: flex; flex: none; }
         .c-avs .avatar { width: 26px; height: 26px; font-size: 10px; border: 2px solid #15151c; overflow: hidden; }
         .c-avs .avatar + .avatar { margin-left: -8px; }
-        .c-order { display: none; gap: 2px; margin: 8px 0 -6px 26px; }
-        @media (hover: hover) { .task-card:hover .c-order, .task-card:focus-within .c-order { display: flex; } }
+        /* Move arrows sit on the card's bottom edge, so showing them never changes its size */
+        .c-order { display: none; position: absolute; right: 10px; bottom: -11px; z-index: 3; gap: 0; padding: 0 3px; border-radius: 999px; background: var(--solid-bg); border: 1px solid var(--line-strong); }
+        @media (hover: hover) { .task-card:hover, .task-card:focus-within { z-index: 2; } .task-card:hover .c-order, .task-card:focus-within .c-order { display: flex; } }
         .td-mod .stack .tcard { font-family: var(--font-stack); }
         .tpost { display: flex; align-items: center; gap: 12px; width: 100%; padding: 11px 14px; border-radius: 18px; background: rgba(255,255,255,.05); border: 1px solid var(--line); color: #f5f5f7; font: 15px/1.4 var(--font-stack); text-align: left; cursor: pointer; }
         .tpost b { display: block; font-weight: 600; overflow-wrap: anywhere; }
