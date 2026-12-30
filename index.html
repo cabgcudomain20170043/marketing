@@ -8496,6 +8496,7 @@
             `- Customize your Today screen, color, tabs and opening tab: Today -> sliders button (or Settings -> My Account -> "Customize My View").`,
             `- Change, lock or preview another person's view, or set the team default: Settings -> Team Views (admin-only).`,
             `- Create a card: click the + button in the header, or "Add a card" at the bottom of any list on the board.`,
+            `- On phones the board opens on the list you are a member of. An admin puts someone on a list with the "..." button next to the list's name.`,
             `- Create a list/column: board view -> "+ Add List" at the end of the columns (on phones, "+ List" at the end of the list switcher).`,
             `- Rename, reorder, sort or delete a list, or change who is on it: board -> the "..." button next to the list's name.`,
             `- Add/remove a label on a card: open the card -> Labels "+" (or Options -> Labels) to add; click the "x" on a label chip to remove.`,
@@ -13690,7 +13691,7 @@
     }
 
     function tvReset() {
-        _tvStarted = false; _tvPreview = null; _tvDraft = null; _tvTicked.clear();
+        _tvStarted = false; _tvLane = null; _tvPreview = null; _tvDraft = null; _tvTicked.clear();
         ['--accent', '--accent-blue', '--accent-blue-hover', '--gradient-accent'].forEach(p => document.documentElement.style.removeProperty(p));
     }
 
@@ -13882,17 +13883,30 @@
     document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.classList?.contains('tcard')) e.target.click(); });
 
     // ── Board: list switcher (phones) and list menu ──
+    // Phones show one list at a time. The first visit opens on the person's own list;
+    // after that the board stays on whichever list they were last looking at.
+    let _tvLane = null;
+    function tvOwnLane(cols) {
+        const ids = tvIds(currentUserEmail);
+        return cols.find(c => tvHas(c.members, ids)) || cols.find(c => tvHas(c.assignedTo, ids));
+    }
     function tvBoardSeg(cols) {
         const seg = document.getElementById('boardSeg'), board = document.getElementById('view-board');
         seg.innerHTML = cols.map((c, i) => `<button data-tv="lane:${i}">${escapeHtml(c.title)}</button>`).join('') + '<button data-tv="new-list" aria-label="Add a list">+ List</button>';
         const sync = () => {
-            const at = Math.round(board.scrollLeft / (board.clientWidth || 1));
+            if (!board.clientWidth || !isCabbieMobileViewport()) return;
+            const at = Math.round(board.scrollLeft / board.clientWidth);
+            if (cols[at]) _tvLane = cols[at].id;
             [...seg.children].forEach((b, i) => {
                 const on = i === at;
                 if (on && b.getAttribute('aria-pressed') !== 'true') seg.scrollTo({ left: b.offsetLeft - seg.offsetLeft - (seg.clientWidth - b.offsetWidth) / 2, behavior: 'smooth' });
                 b.setAttribute('aria-pressed', on);
             });
         };
+        if (board.clientWidth && isCabbieMobileViewport()) {
+            const lane = cols.find(c => c.id === _tvLane) || tvOwnLane(cols);
+            board.scrollTo({ left: Math.max(0, cols.indexOf(lane)) * board.clientWidth, behavior: 'instant' });
+        }
         board.onscroll = sync;
         sync();
     }
@@ -13900,7 +13914,7 @@
         const cols = [...document.querySelectorAll('#view-board .column-body')], board = document.getElementById('view-board');
         if (currentView === 'board' && cols.length) return cols[isCabbieMobileViewport() ? Math.min(cols.length - 1, Math.round(board.scrollLeft / (board.clientWidth || 1))) : 0].dataset.colId;
         const all = appData.columns.filter(c => c.boardId === appData.activeBoardId).sort((a, b) => a.order - b.order);
-        return (all.find(c => tvHas(c.members, tvIds(currentUserEmail))) || all[0])?.id;
+        return (tvOwnLane(all) || all[0])?.id;
     }
     function tvLaneMenu(id) {
         const col = appData.columns.find(c => c.id === id);
