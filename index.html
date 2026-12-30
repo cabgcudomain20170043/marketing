@@ -2713,6 +2713,290 @@
         @media (prefers-reduced-motion: reduce) {
             #loadin, #loadin *, #view-today.enter * { animation: none !important; }
         }
+
+        /* ================= STAGE THEME =================
+           The look of the app: near-black with a colored glow, soft glass cards,
+           floating dock and orb. Last in the cascade, so it wins over the older themes. */
+        :root {
+            --app-bg: #0a0a0f; --card-bg: rgba(255,255,255,.05); --solid-bg: #13131b; --sidebar-bg: rgba(10,10,15,.5);
+            --highlight-bg: rgba(255,255,255,.13); --inset-bg: rgba(255,255,255,.05); --line: rgba(255,255,255,.08); --line-strong: rgba(255,255,255,.13);
+            --text-main: #f5f5f7; --text-muted: #b4b4bf; --text-dim: #92929e; --sky: #8ab4ff; --radius-card: 22px;
+            --modal-backdrop: rgba(0,0,0,.66); --ease: cubic-bezier(.16,1,.3,1);
+            --glow: color-mix(in srgb, var(--accent-blue) 34%, transparent);
+        }
+        body { background: transparent; }
+        body[data-view="board"] { --glow: rgba(139,92,246,.26); }
+        #bg-container { background: radial-gradient(circle at 50% -10%, var(--glow), transparent 58%), #0a0a0f !important; }
+        #bg-container::after { display: none; }
+        .ti { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: none; display: block; }
+        .avatar { background: linear-gradient(135deg, #a855f7, #4f46e5); color: #fff; }
+        .app-view h1 { margin: 0; font-size: 28px; line-height: 1.1; font-weight: 700; letter-spacing: -.025em; }
+        .btn-outline { background: rgba(255,255,255,.09); border-color: transparent; }
+        .modern-input { border-radius: 16px; background: #1b1b25; }
+        .modern-input:focus { background: #1b1b25; }
+        select.modern-input { background-color: #1b1b25; }
+
+        /* Round buttons, chips, segmented control */
+        .ic { width: 44px; height: 44px; border-radius: 50%; border: 0; padding: 0; background: rgba(255,255,255,.09); color: #fff; display: grid; place-items: center; flex: none; cursor: pointer; transition: transform .18s var(--ease); font: 700 13px var(--font-stack); }
+        .ic:active { transform: scale(.92); }
+        .ic.pri { background: var(--accent-blue); box-shadow: 0 8px 20px color-mix(in srgb, var(--accent-blue) 35%, transparent); }
+        .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+        .chip { min-height: 40px; padding: 8px 15px; border: 0; border-radius: 22px; background: rgba(255,255,255,.09); color: #d6d6de; font: 500 14px var(--font-stack); cursor: pointer; }
+        .chip[aria-pressed="true"] { background: #fff; color: #0a0a0f; font-weight: 600; }
+        .seg { display: flex; gap: 4px; padding: 4px; border-radius: 17px; background: rgba(255,255,255,.05); border: 1px solid var(--line); overflow-x: auto; scrollbar-width: none; flex: none; }
+        .seg::-webkit-scrollbar { display: none; }
+        .seg button { flex: 1 0 auto; min-height: 40px; padding: 0 14px; border: 0; border-radius: 13px; background: none; color: var(--text-muted); font: 600 13px var(--font-stack); white-space: nowrap; cursor: pointer; transition: background .2s; }
+        .seg button[aria-pressed="true"] { background: rgba(255,255,255,.15); color: #fff; }
+        .stack { display: grid; gap: 10px; }
+        .stack > * { min-width: 0; }
+        .td-empty { border-style: dashed; border-color: rgba(255,255,255,.16); background: none; }
+
+        /* Cards, shared by every screen */
+        .task-card, .tcard {
+            position: relative; display: block; width: 100%; padding: 16px; border-radius: 22px; text-align: left; color: #f5f5f7; cursor: pointer;
+            background: rgba(255,255,255,.05); border: 1px solid var(--line); box-shadow: none; font: 15px/1.45 var(--font-stack); transition: background .18s, transform .18s var(--ease);
+            backdrop-filter: none; -webkit-backdrop-filter: none;
+        }
+        .task-card:hover, .tcard:hover { background: rgba(255,255,255,.075); border-color: rgba(255,255,255,.14); transform: none; }
+        .task-card:active, .tcard:active { transform: scale(.985); }
+        .task-card.is-overdue, .tcard.late, .task-card.is-overdue:hover, .tcard.late:hover { background: linear-gradient(180deg, rgba(239,68,68,.13), rgba(255,255,255,.04)); border-color: rgba(239,68,68,.4); }
+        .task-card .card-cover, .tcard .card-cover { width: auto; height: 134px; margin: 0 0 14px; border-radius: 14px; overflow: hidden; }
+        .card-cover img { width: 100%; height: 100%; object-fit: cover; display: block; }
+        .c-row { display: flex; align-items: flex-start; gap: 12px; }
+        .c-main { flex: 1; min-width: 0; }
+        .c-main .card-title { margin: 0; padding: 0; font-size: 15px; font-weight: 600; line-height: 1.4; letter-spacing: -.01em; overflow-wrap: anywhere; }
+        .task-card.is-complete .card-title { color: #92929e; text-decoration: line-through; }
+        .task-card .complete-btn, .tcard .complete-btn {
+            position: relative; inset: auto; width: 22px; height: 22px; min-width: 22px; margin: 0; padding: 0; flex: none; border-radius: 50%; opacity: 1;
+            border: 1.75px solid #7d7d8a; background: none; color: #04150f; font-size: 12px; font-weight: 800; line-height: 1; display: grid; place-items: center; cursor: pointer;
+        }
+        .complete-btn::before { content: ''; position: absolute; inset: -12px; }
+        .is-overdue .complete-btn, .tcard.late .complete-btn { border-color: #f87171 !important; }
+        .task-card.is-complete .complete-btn { background: #10b981; border-color: #10b981; }
+        .c-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin-top: 7px; font-size: 13px; color: var(--text-muted); }
+        .c-meta span { display: inline-flex; align-items: center; gap: 5px; }
+        .c-meta .r { color: #f87171; font-weight: 500; }
+        .c-meta .ti { width: 14px; height: 14px; }
+        .c-tags { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 8px; }
+        .c-tags .label-tag { border: 0; border-radius: 20px; padding: 3px 9px; font-size: 13px; font-weight: 500; }
+        .c-avs { display: flex; flex: none; }
+        .c-avs .avatar { width: 26px; height: 26px; font-size: 10px; border: 2px solid #15151c; overflow: hidden; }
+        .c-avs .avatar + .avatar { margin-left: -8px; }
+        .c-order { display: none; gap: 2px; margin: 8px 0 -6px 26px; }
+        @media (hover: hover) { .task-card:hover .c-order, .task-card:focus-within .c-order { display: flex; } }
+        .td-mod .stack .tcard { font-family: var(--font-stack); }
+        .tpost { display: flex; align-items: center; gap: 12px; width: 100%; padding: 11px 14px; border-radius: 18px; background: rgba(255,255,255,.05); border: 1px solid var(--line); color: #f5f5f7; font: 15px/1.4 var(--font-stack); text-align: left; cursor: pointer; }
+        .tpost b { display: block; font-weight: 600; overflow-wrap: anywhere; }
+        .tpost small { display: block; font-size: 13px; color: var(--text-muted); }
+
+        /* Phone header and lists switcher */
+        #phoneBar, #boardSeg { display: none; }
+        @media (min-width: 901px) { .nav-item.phone-only { display: none; } }
+        .pb-brand { display: flex; align-items: center; gap: 10px; flex: 1; min-width: 0; padding: 0; border: 0; background: none; color: #fff; text-align: left; font: 13px var(--font-stack); cursor: pointer; }
+        .pb-brand img { flex: none; width: 38px; height: 38px; border-radius: 50%; object-fit: cover; }
+        .pb-brand b { display: block; font-size: 15px; font-weight: 600; letter-spacing: -.01em; white-space: nowrap; }
+        .pb-brand span span { display: flex; align-items: center; gap: 3px; color: var(--text-dim); }
+        .pb-brand .ti { width: 13px; height: 13px; }
+        #phoneBar .avatar, .header-avatar.avatar { width: 44px; height: 44px; overflow: hidden; font-size: 13px; border: 0; background: linear-gradient(135deg, #d97706, #9333ea); }
+        #phoneBar .avatar img, .header-avatar img { width: 100%; height: 100%; object-fit: cover; }
+
+        /* Board */
+        .kanban-column { background: none; border: 0; box-shadow: none; width: 340px; min-width: 340px; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
+        .column-header { padding: 4px 4px 16px; display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; border: 0; background: none; cursor: default; }
+        .column-header h1 { font-size: 26px; }
+        .lane-own { display: flex; align-items: center; gap: 8px; min-height: 26px; margin-top: 7px; font-size: 14px; font-weight: 400; color: var(--text-muted); }
+        .lane-side { display: flex; align-items: center; gap: 10px; font-size: 13px; font-weight: 400; color: var(--text-dim); white-space: nowrap; }
+        .lane-side .ic { width: 38px; height: 38px; }
+        .column-body { padding: 0 4px 110px; gap: 10px; scrollbar-width: none; }
+        .column-body::-webkit-scrollbar { display: none; }
+        .add-task-btn { min-height: 48px; border: 1px dashed rgba(255,255,255,.16); border-radius: 22px; color: var(--text-muted); text-align: center; font: 500 14px var(--font-stack); }
+        .add-col-btn { min-height: 64px; }
+
+        /* Calendar */
+        .calendar-wrapper { background: none; border: 0; box-shadow: none; padding: 0; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
+        .cal-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
+        .cal-head > div { display: flex; gap: 8px; }
+        .cal-tools { margin-bottom: 18px; }
+        .cal-tools .end { margin-left: auto; display: flex; gap: 8px; }
+        .calendar-cell { background: rgba(255,255,255,.035); border-radius: 16px; border-color: rgba(255,255,255,.06); }
+        .calendar-cell.today { background: color-mix(in srgb, var(--accent-blue) 20%, transparent); border-color: color-mix(in srgb, var(--accent-blue) 60%, #fff); }
+        .calendar-cell.other-month { background: none; opacity: .45; }
+        .calendar-task-pill { border-radius: 8px; padding: 4px 8px; background: rgba(255,255,255,.09); }
+        .dots { display: grid; grid-template-columns: repeat(7, 1fr); row-gap: 2px; text-align: center; }
+        .dots small { padding-bottom: 6px; font-size: 13px; color: var(--text-dim); }
+        .dot-day { height: 46px; border: 0; padding: 0; border-radius: 14px; background: none; color: #f5f5f7; display: grid; justify-items: center; align-content: center; gap: 4px; font: 600 15px var(--font-stack); cursor: pointer; }
+        .dot-day.out { color: #7a7a86; }
+        .dot-day.now { color: #c4b5fd; }
+        .dot-day[aria-pressed="true"] { background: #fff; color: #0a0a0f; }
+        .dot-day span { display: flex; gap: 3px; height: 5px; }
+        .dot-day i { width: 5px; height: 5px; border-radius: 50%; }
+        .cal-day h2 { margin: 26px 0 12px; padding: 0; font-size: 17px; font-weight: 600; letter-spacing: -.015em; }
+        .planner-task-row { border-radius: 18px; }
+
+        /* Inbox, due soon */
+        #view-inbox, #view-duesoon { overflow-y: auto; }
+        .page { width: 100%; max-width: 720px; margin: 0 auto; }
+        .page-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; margin-bottom: 18px; }
+        .page-head p { margin: 6px 0 0; font-size: 14px; color: var(--text-muted); }
+        .page-head > div + div { display: flex; align-items: center; gap: 12px; }
+        .page h2 { margin: 26px 0 12px; padding: 0; font-size: 17px; font-weight: 600; letter-spacing: -.015em; }
+        .note { display: flex; align-items: flex-start; gap: 12px; width: 100%; padding: 14px; border: 0; border-radius: 20px; background: none; color: var(--text-muted); text-align: left; font: 15px/1.45 var(--font-stack); cursor: pointer; }
+        .note + .note { margin-top: 4px; }
+        .note > span:nth-child(2) { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+        .note b { color: #fff; font-weight: 600; }
+        .note small { display: block; margin-top: 2px; font-size: 13px; color: var(--text-dim); }
+        .note .avatar { width: 28px; height: 28px; font-size: 10px; flex: none; overflow: hidden; }
+        .note.new { background: rgba(255,255,255,.055); }
+        .note.new::after { content: ''; width: 9px; height: 9px; margin-top: 6px; border-radius: 50%; background: #60a5fa; flex: none; }
+        .notif-panel .notif-pref-row { min-height: 52px; font-size: 15px; }
+        .notif-prefs-section { max-height: none !important; }
+
+        /* Card page */
+        #taskModal .modal-content { background: radial-gradient(circle at 50% -10%, var(--glow), transparent 50%), #0a0a0f; }
+        .cp-top { display: flex; align-items: center; gap: 10px; padding: calc(12px + env(safe-area-inset-top)) max(20px, calc((100% - 1100px) / 2)) 8px; flex: none; }
+        .cp-top #autoSaveIndicator { flex: 1; text-align: center; font-size: 13px; }
+        #taskModal .task-modal-body { overflow-y: auto; display: block; }
+        #taskModal .task-modal-main-wrap { overflow: visible; padding: 8px max(20px, calc((100% - 1100px) / 2)) 28px; }
+        #taskModal .modal-cover { display: none; }
+        #taskModal .modal-cover.has-cover-image { display: block; height: 200px; margin-bottom: 18px; border-radius: 22px; background-size: cover; background-position: center; }
+        #taskTitleInput { display: block; width: 100%; padding: 0; border: 0; outline: 0; resize: none; overflow: hidden; background: none; color: #fff; font: 700 27px/1.15 var(--font-stack); letter-spacing: -.025em; field-sizing: content; }
+        #taskTitleInput::placeholder { color: #6d6d79; }
+        #taskModal .task-rich-box.cp-desc { margin-top: 8px; background: none; border: 0; border-radius: 0; overflow: visible; }
+        .cp-desc .task-rich-editor.modern-input { min-height: 30px !important; max-height: none; padding: 4px 0; color: var(--text-muted); font-size: 15px !important; }
+        .cp-desc .task-rich-toolbar { display: none; padding: 0; border: 0; }
+        .cp-desc:focus-within .task-rich-toolbar { display: flex; }
+        .facts { margin-top: 18px; background: rgba(255,255,255,.05); border: 1px solid var(--line); border-radius: 20px; }
+        .facts > div { display: flex; align-items: center; justify-content: space-between; gap: 14px; min-height: 52px; padding: 6px 16px; }
+        .facts > div + div { border-top: 1px solid var(--line); }
+        .facts > div > label, .facts > div > .k { flex: none; margin: 0; font-size: 15px; color: var(--text-muted); }
+        .facts .modern-input { flex: 1; width: auto; min-width: 0; height: 44px; margin: 0; padding: 0 !important; border: 0; background-color: transparent; text-align: right; text-align-last: right; font-size: 15px !important; color: #f5f5f7; }
+        .facts select.modern-input { padding-right: 24px !important; background-position: right 0 center; }
+        .facts #taskDueDateBtn { border: 0 !important; background: none !important; align-items: center; justify-content: flex-end; }
+        .facts #taskDueDateBtnLabel { color: inherit !important; }
+        .facts .task-avatar-row { flex: 1; justify-content: flex-end; }
+        .facts .avatar { width: 30px; height: 30px; font-size: 11px; overflow: hidden; }
+        .facts .label-tag { border: 0; border-radius: 20px; }
+        #taskModal .seg { margin: 20px 0 16px; }
+        .cp-sec { display: none; }
+        .cp-sec.on { display: block; }
+        #taskModal .task-section { margin: 0; }
+        #taskModal .posting-accordion { background: rgba(255,255,255,.05); border-radius: 22px; }
+        .posting-accordion-dot { width: 34px; height: 34px; border-radius: 11px; box-shadow: none; display: grid; place-items: center; color: #fff; }
+        .posting-accordion-dot .ti { width: 18px; height: 18px; }
+        .posting-accordion-label { font-size: 15px; font-weight: 600; gap: 12px; }
+        .post-date-add-btn { border-radius: 14px; color: #d6d6de; }
+        #checklistContainer { gap: 0 !important; }
+        #taskModal .checklist-item { min-height: 54px; margin: 0; padding: 4px 2px; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; background: none; align-items: center !important; }
+        #taskModal .checklist-item input[type="checkbox"] { appearance: none; -webkit-appearance: none; width: 22px; height: 22px; border: 1.75px solid #7d7d8a; border-radius: 50%; }
+        #taskModal .checklist-item input[type="checkbox"]:checked { border-color: #10b981; background: #10b981 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2304150f' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 13l4 4L19 7'/%3E%3C/svg%3E") center / 13px no-repeat; }
+        #taskModal .checklist-text { font-size: 15px; }
+        #taskModal .progress-container { height: 6px; border-radius: 6px; background: rgba(255,255,255,.09); }
+        #taskModal .progress-bar { height: 100%; border-radius: 6px; background: color-mix(in srgb, var(--accent-blue) 62%, #fff) !important; }
+        #taskModal .cl-btn, #taskModal .task-lock-btn { border: 0 !important; background: rgba(255,255,255,.09) !important; color: #d6d6de !important; border-radius: 20px; padding: 9px 14px; font: 500 13px var(--font-stack); }
+        #taskModal .task-modal-comments { background: none; border: 0; display: block; max-height: none; }
+        #taskModal .task-comments-header { display: none; }
+        #taskModal .task-comments-list { max-height: none; padding: 0; }
+        #taskModal .task-comments-input { padding: 12px 0 0; border: 0; }
+        #taskModal .task-comment-post { background: var(--accent-blue); min-height: 40px; }
+        .cp-foot { display: flex; padding: 12px max(20px, calc((100% - 1100px) / 2)) calc(16px + env(safe-area-inset-bottom)); border-top: 1px solid var(--line); background: #0a0a0f; flex: none; }
+        .cp-foot button { flex: 1; min-height: 50px; border-radius: 18px; border: 0; background: var(--accent-blue); color: #fff; font: 600 15px var(--font-stack); cursor: pointer; }
+        .cp-foot button.q { background: rgba(255,255,255,.09); }
+        @media (min-width: 901px) {
+            .cp-grid { display: grid; grid-template-columns: minmax(0, 1fr) 380px; column-gap: 40px; grid-template-rows: auto 1fr; }
+            .cp-main { grid-column: 1; }
+            .cp-side { grid-column: 2; grid-row: 1 / span 2; }
+            .cp-secs { grid-column: 1; }
+            .cp-side .facts { margin-top: 0; }
+            .cp-foot button { flex: none; width: 240px; margin-left: auto; }
+            #taskModal .modal-cover.has-cover-image { height: 260px; }
+        }
+
+        /* Sheets and dialogs */
+        .modal-content { background: #13131b; border-color: rgba(255,255,255,.12); border-radius: 32px; }
+        #viewEditorModal .modal-content { background: #13131b; }
+        .lane-menu button { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 52px; padding: 8px 16px; border: 0; background: none; color: #f5f5f7; font: 500 15px var(--font-stack); text-align: left; cursor: pointer; }
+        .lane-menu button + button { border-top: 1px solid var(--line); }
+        .lane-menu .danger { color: #fca5a5; }
+        .lane-menu .td-who { font-weight: 500; }
+
+        /* Search */
+        #searchPage { position: fixed; inset: 0; z-index: 10001; display: none; flex-direction: column; padding: calc(12px + env(safe-area-inset-top)) 20px 0; background: radial-gradient(circle at 50% -10%, var(--glow), transparent 50%), #0a0a0f; }
+        #searchPage.on { display: flex; animation: liRise .3s var(--ease); }
+        #searchPage > div:first-child { display: flex; gap: 10px; margin-bottom: 16px; }
+        #searchPage .modern-input { flex: 1; min-width: 0; height: 46px; padding: 0 16px; font-size: 16px; }
+        #searchPage .ic { width: 46px; height: 46px; }
+        #searchResults { flex: 1; overflow-y: auto; padding-bottom: 30px; align-content: start; }
+
+        /* Orb and Cabbie */
+        .cabbie-fab, .cabbie-header-title .icon {
+            background: radial-gradient(circle at 30% 28%, #f3e8ff 0%, #a855f7 42%, #4f46e5 82%, #1e1b4b 100%) !important; border: 0 !important; border-radius: 50% !important; color: #fff;
+            box-shadow: 0 0 22px rgba(168,85,247,.5), inset 0 1px 4px rgba(255,255,255,.55) !important; display: grid; place-items: center; padding: 0;
+        }
+        .cabbie-fab.hidden { display: none; }
+        .cabbie-panel { background: #13131b; border-color: rgba(255,255,255,.12); border-radius: 32px; }
+        .cabbie-header { border: 0; }
+        .cabbie-header h2 { font-size: 17px; padding: 0; }
+        .cabbie-messages > :first-child { margin-top: auto; }
+        .cabbie-msg { border: 0; font-size: 15px; line-height: 1.45; }
+        .cabbie-msg.bot { background: rgba(255,255,255,.09); border-radius: 20px 20px 20px 6px; color: #e6e6ec; }
+        .cabbie-msg.user { border-radius: 20px 20px 6px 20px; }
+        .cabbie-input-area { border: 0; }
+        .cabbie-input-area textarea { border-radius: 16px; background: #1b1b25; min-height: 46px; font-size: 16px; }
+        .cabbie-send-btn { width: 46px; height: 46px; border-radius: 16px; background: var(--accent-blue); display: grid; place-items: center; }
+
+        /* Settings */
+        .settings-sidebar, .settings-card { background: rgba(255,255,255,.05); border-color: var(--line); box-shadow: none; }
+        .nav-item.admin-only { opacity: 1; }
+        .nav-item { font-family: var(--font-stack); }
+        .notif-tab-bell { display: flex; margin: 0; padding: 11px 16px; }
+        .notif-tab-bell .notif-badge { margin-left: auto; position: static; }
+
+        @media (max-width: 900px) {
+            #phoneBar { display: flex; align-items: center; gap: 8px; padding: calc(10px + env(safe-area-inset-top)) 20px 8px; flex: none; }
+            .app-view, #view-today { padding: 10px 20px calc(118px + env(safe-area-inset-bottom)) !important; }
+            .app-view { overflow-y: auto; scrollbar-width: none; }
+            .app-container::after { content: ''; position: fixed; left: 0; right: 0; bottom: 0; height: calc(110px + env(safe-area-inset-bottom)); pointer-events: none; background: linear-gradient(transparent, #0a0a0fee 60%); z-index: 90; }
+            /* Dock: four places plus the orb */
+            .nav-tabs { left: 20px; right: 88px; bottom: calc(18px + env(safe-area-inset-bottom)); z-index: 95; }
+            body.no-orb .nav-tabs { right: 20px; }
+            #tab-duesoon, #tab-settings { display: none; }
+            .notif-tab-bell { position: relative; }
+            .notif-tab-bell .notif-badge { position: absolute; top: 9px; right: auto; left: calc(50% + 6px); min-width: 0; width: 8px; height: 8px; padding: 0; border: 0; font-size: 0; }
+            .nav-tab.active .notif-badge { display: none !important; }
+            .cabbie-fab { left: auto !important; top: auto !important; right: 20px !important; bottom: calc(19px + env(safe-area-inset-bottom)) !important; width: 56px; height: 56px; z-index: 95; }
+            #toast, #toast.show { top: calc(14px + env(safe-area-inset-top)); bottom: auto; }
+            /* Board: one list per page, swipe or tap */
+            body[data-view="board"] #boardSeg { display: flex; margin: 6px 20px 8px; }
+            #view-board.board-container { padding: 0 !important; gap: 0; scroll-padding: 0; overflow-x: auto; overflow-y: hidden; }
+            .kanban-column { width: 100%; min-width: 100%; scroll-snap-align: start; scroll-snap-stop: always; margin: 0; }
+            .column-header { padding: 10px 20px 18px; }
+            .column-header h1 { font-size: 28px; }
+            .column-body { padding: 0 20px calc(118px + env(safe-area-inset-bottom)); }
+            #view-board .add-col-btn { display: none; }
+            .calendar-wrapper { margin: 0; overflow: visible; }
+            .page-head { margin-top: 0; }
+            /* Sheets */
+            .modal-content { min-height: 0; border-radius: 32px 32px 0 0; padding: 26px 20px calc(26px + env(safe-area-inset-bottom)); }
+            #taskModal .modal-content { max-height: none !important; height: 100%; border: 0; border-radius: 0; padding: 0; }
+            .modal-overlay:not(#taskModal):not(#attachmentPreviewModal) .modal-content::before { content: ''; position: absolute; top: 10px; left: 50%; width: 40px; height: 4px; margin-left: -20px; border-radius: 4px; background: rgba(255,255,255,.2); }
+            .cabbie-overlay { background: rgba(0,0,0,.66); }
+            .cabbie-panel { inset: auto 0 0 0; width: 100%; max-width: none; height: 78dvh; max-height: none; border-radius: 32px 32px 0 0; transform: translateY(100%); transition: transform .34s var(--ease); opacity: 1; }
+            .cabbie-panel:not(.open) { visibility: hidden; transition: transform .34s var(--ease), visibility .34s; }
+            .cabbie-header { padding-top: 24px; }
+            .cabbie-close-btn { top: 22px; }
+            /* Settings: rows in one panel */
+            #view-settings > div { padding: 0 !important; }
+            #view-settings #settingsTitle { padding: 0; margin: 0 0 18px; font-size: 28px; font-weight: 700; letter-spacing: -.025em; }
+            .settings-container, .settings-content-area { padding: 0; margin: 0; }
+            .settings-sidebar { padding: 0; margin: 0; width: 100%; max-width: none; border-radius: 20px; overflow: hidden; }
+            .settings-nav { display: block; padding: 0; }
+            .nav-section { margin: 0; padding: 0; }
+            .nav-section-label { display: none; }
+            .nav-item, .nav-item.active { display: block; width: 100%; min-height: 52px; margin: 0; padding: 8px 16px; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; background: none; color: #f5f5f7; font-size: 15px; text-align: left; }
+            .settings-card { padding: 20px 16px; }
+        }
+        @media (max-width: 360px) { .ic { width: 40px; height: 40px; } #phoneBar { padding-left: 14px; padding-right: 14px; } .nav-tabs { left: 14px; right: 80px; } .cabbie-fab { right: 14px !important; } }
+        @media (prefers-reduced-motion: reduce) { #searchPage.on { animation: none; } }
     </style>
 </head>
 <body>
@@ -2756,14 +3040,11 @@
 <div class="notif-overlay" id="notifOverlay" data-action="toggle-notif-panel"></div>
 <div class="notif-panel" id="notifPanel">
     <div class="notif-panel-header">
-        <h2>Notifications</h2>
+        <h2>Notification settings</h2>
         <div style="display:flex; gap:8px; align-items:center;">
-            <button class="btn-outline" style="padding:4px 10px; font-size:0.75rem; border-color:rgba(139, 92, 246,0.4); color:#A78BFA;" data-action="mark-all-notifs-read">Mark all read</button>
-            <button class="btn-outline" style="padding:4px 10px; font-size:0.75rem; border-color:rgba(255,59,48,0.4); color:#FF3B30;" data-action="clear-all-notifs">Clear</button>
             <button style="background:none; border:none; color:var(--text-muted); font-size:1.4rem; cursor:pointer; padding:0 4px;" data-action="toggle-notif-panel">&times;</button>
         </div>
     </div>
-    <div class="notif-list" id="notifList"></div>
     <div class="notif-prefs-section">
         <div style="font-size:0.72rem; font-weight: 600; text-transform:uppercase; letter-spacing:1px; color:var(--text-muted); margin-bottom:10px;">Push Notifications</div>
         <div id="notifPermissionArea"></div>
@@ -2779,18 +3060,18 @@
 <div id="sync-indicator">Syncing...</div>
 
 <!-- Cabbie AI Assistant -->
-<button class="cabbie-fab" id="cabbieFab" aria-label="Cabbie AI" title="Ask Cabbie AI">🚕</button>
+<button class="cabbie-fab" id="cabbieFab" aria-label="Cabbie AI" title="Ask Cabbie"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 4l2 6 6 2-6 2-2 6-2-6-6-2 6-2z M19 3v4 M17 5h4"/></svg></button>
 <div class="cabbie-overlay" id="cabbieOverlay" data-action="toggle-cabbie-panel"></div>
 <div class="cabbie-panel" id="cabbiePanel">
     <div class="cabbie-header">
         <div class="cabbie-header-title">
-            <div class="icon">🚕</div>
+            <div class="icon"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 4l2 6 6 2-6 2-2 6-2-6-6-2 6-2z M19 3v4 M17 5h4"/></svg></div>
             <div>
-                <h2>Cabbie AI</h2>
+                <h2>Cabbie</h2>
                 <p class="sub">Your workspace assistant</p>
             </div>
         </div>
-        <button class="btn-outline" style="padding:4px 10px; font-size:0.75rem; border-color:rgba(255,59,48,0.4); color:#FF3B30;" data-action="clear-cabbie-chat">Clear</button>
+        <button class="btn-outline" style="padding:4px 10px; font-size:0.75rem; " data-action="clear-cabbie-chat">Clear</button>
     </div>
     <button class="cabbie-close-btn" data-action="toggle-cabbie-panel" aria-label="Close">&times;</button>
     <div id="cabbieSetupNote" class="cabbie-setup-note" style="display:none;">
@@ -2955,15 +3236,20 @@
 
 <div class="app-container">
     <!-- Header: matches the VIP Check In app header (search, actions, avatar) -->
+    <!-- Phones: brand, search, new card, profile -->
+    <div id="phoneBar">
+        <button class="pb-brand" data-action="open-modal" data-arg="workspaceModal" aria-label="Switch workspace"><img src="./icon-192.png" alt=""><span><b>CAB Marketing</b><span><span id="phoneWorkspace"></span><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></span></span></button>
+        <button class="ic" data-tv="find" aria-label="Search"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 4a7 7 0 100 14 7 7 0 000-14 M20 20l-4-4"/></svg></button>
+        <button class="ic pri" data-tv="new-card" aria-label="New card"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14 M5 12h14"/></svg></button>
+        <button class="avatar ic" id="phoneAvatar" data-action="switch-view" data-arg="settings" aria-label="Profile and settings"></button>
+    </div>
     <div class="topbar app-header">
         <div class="search-wrap header-search">
             <svg class="search-icon" viewBox="0 0 24 24" width="15" height="15"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
             <input type="text" class="search-input" id="globalSearch" placeholder="Search cards..." data-input-action="handle-search" autocomplete="off">
         </div>
         <div class="controls header-actions">
-            <button class="btn-action" data-action="open-modal" data-arg="automationsModal"><svg viewBox="0 0 24 24"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg><span class="lbl">Automations</span></button>
-            <button class="notif-bell icon-btn" data-action="toggle-notif-panel" id="notifBellBtn" aria-label="Notifications" title="Notifications"><svg viewBox="0 0 24 24" width="17" height="17"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10 21h4"/></svg><span class="notif-badge" id="notifBadge" style="display:none;">0</span></button>
-            <button class="icon-btn" data-action="switch-view" data-arg="settings" aria-label="Settings" title="Settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.6 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.6a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
+            <button class="ic pri" data-tv="new-card" aria-label="New card" title="New card"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14 M5 12h14"/></svg></button>
             <button class="header-avatar avatar" id="headerAvatar" data-action="switch-view" data-arg="settings" title="Profile &amp; settings"></button>
         </div>
     </div>
@@ -2982,11 +3268,11 @@
             </button>
         </div>
         <button class="nav-tab active" id="tab-today" data-action="switch-view" data-arg="today" aria-label="Today">
-            <svg viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v9H4z"/><path d="M10 20v-6h4v6"/></svg>
+            <svg viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v9H4z M10 20v-6h4v6"/></svg>
             <span class="nav-tab-label">Today</span>
         </button>
         <button class="nav-tab" id="tab-board" data-action="switch-view" data-arg="board" aria-label="Board">
-            <svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="18" rx="2"/><rect x="14" y="3" width="7" height="11" rx="2"/></svg>
+            <svg viewBox="0 0 24 24"><path d="M4 4h4v16H4z M10 4h4v10h-4z M16 4h4v13h-4z"/></svg>
             <span class="nav-tab-label">Board</span>
         </button>
         <button class="nav-tab" id="tab-calendar" data-action="switch-view" data-arg="calendar" aria-label="Calendar">
@@ -2997,9 +3283,9 @@
             <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 14"/></svg>
             <span class="nav-tab-label">Due Soon</span><span class="count" id="navCountDue"></span>
         </button>
-        <button class="nav-tab notif-tab-bell" data-action="toggle-notif-panel" id="notifBellTab" aria-label="Notifications">
+        <button class="nav-tab notif-tab-bell" data-action="switch-view" data-arg="inbox" id="tab-inbox" aria-label="Inbox">
             <svg viewBox="0 0 24 24"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10 21h4"/></svg>
-            <span class="nav-tab-label">Alerts</span>
+            <span class="nav-tab-label">Inbox</span>
             <span class="notif-badge" id="notifBadgeMobile" style="display:none;">0</span>
         </button>
         <button class="nav-tab side-only" data-action="open-modal" data-arg="automationsModal" aria-label="Automations">
@@ -3025,10 +3311,12 @@
     </nav>
 
     <div class="app-view active" id="view-today"></div>
+    <div class="seg" id="boardSeg" aria-label="Lists"></div>
     <div class="app-view board-container" id="view-board"></div>
     <div class="app-view" id="view-calendar"><div class="calendar-wrapper" id="calendar-main-wrapper"></div></div>
-    <div class="app-view" id="view-duesoon" style="padding: 0 4px;">
-        <div class="due-soon-wrapper" id="due-soon-content"></div>
+    <div class="app-view" id="view-inbox"></div>
+    <div class="app-view" id="view-duesoon">
+        <div id="due-soon-content" style="width:100%"></div>
     </div>
 
     <!-- BULK ACTION BAR -->
@@ -3057,6 +3345,7 @@
                         <div class="nav-section">
                             <div class="nav-section-label">Workspace</div>
                             <button class="nav-item" data-action="switch-settings-section" data-arg="workspace">Workspace</button>
+                            <button class="nav-item phone-only" data-action="open-modal" data-arg="automationsModal">Automations</button>
                         </div>
 
                         <!-- Security Section -->
@@ -3417,21 +3706,12 @@
             <input type="hidden" id="taskModalColId">
             <input type="hidden" id="taskModalTaskId">
 
-            <div class="modal-cover-wrap">
-                <div id="taskModalCover" class="modal-cover">
-                    <div class="modal-cover-scrim"></div>
-                    <button type="button" class="modal-cover-close-btn" data-action="close-modal" data-arg="taskModal" aria-label="Close">&times;</button>
-                    <div class="modal-cover-title-wrap">
-                        <input type="text" id="taskTitleInput" data-input-action="schedule-auto-save" class="modal-cover-title-input" placeholder="Task Name" required>
-                        <p class="modal-cover-listline">in list <span id="taskModalListName">List Name</span> <span id="autoSaveIndicator" style="opacity:0; transition:opacity 0.4s; color:#86efac; font-weight:600;">✓ Saved</span></p>
-                    </div>
-                </div>
-                <div class="modal-cover-actions">
-                    <button type="button" class="cover-action-btn" data-action="dom-click-target" data-target="coverUploadInput">🖼️ Change Cover</button>
-                    <input type="file" id="coverUploadInput" accept="image/*" style="display:none;" data-change-action="handle-cover-upload">
-                    <button type="button" class="cover-action-btn" id="removeCoverBtn" data-action="remove-cover" style="display:none;">🗑️ Remove Cover</button>
+            <div class="cp-top">
+                <button type="button" class="ic" data-action="close-modal" data-arg="taskModal" aria-label="Back"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+                <span id="autoSaveIndicator" style="opacity:0; transition:opacity 0.4s; color:#86efac; font-weight:600;">✓ Saved</span>
+                <input type="file" id="coverUploadInput" accept="image/*" style="display:none;" data-change-action="handle-cover-upload">
                     <div class="task-options-wrap">
-                        <button type="button" class="cover-action-btn" data-action="toggle-task-options-menu">⚙️ Options</button>
+                        <button type="button" class="ic" data-action="toggle-task-options-menu" aria-label="Card options"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h.01 M12 12h.01 M19 12h.01"/></svg></button>
                         <div id="taskOptionsDropdown" class="task-options-dropdown">
                             <div class="task-options-scroll custom-scrollbar">
                                 <div class="task-options-group">
@@ -3447,6 +3727,7 @@
                                     <button type="button" class="task-option-btn" data-action="dom-focus-target" data-target="taskDueDateNative">Dates</button>
                                     <button type="button" class="task-option-btn" data-action="add-custom-field">Custom Fields</button>
                                     <button type="button" class="task-option-btn" data-action="dom-click-target" data-target="coverUploadInput">Cover</button>
+                                    <button type="button" class="task-option-btn" id="removeCoverBtn" data-action="remove-cover" style="display:none;">Remove cover</button>
                                     <button type="button" class="task-option-btn" data-action="prompt-attach-link">Attach Link</button>
                                     <button type="button" class="task-option-btn" data-action="dom-click-target" data-target="driveUploadInput">Upload File</button>
                                     <input type="file" id="driveUploadInput" multiple style="display: none;" data-change-action="handle-drive-upload">
@@ -3459,57 +3740,16 @@
                             </div>
                         </div>
                     </div>
-                </div>
             </div>
 
             <div class="task-modal-body">
                 <div class="task-modal-main-wrap custom-scrollbar">
-                    <div id="modalTabDetails">
-                        <div class="task-meta-block">
-                            <div class="task-meta-row">
-                                <div>
-                                    <div class="task-meta-label">Members</div>
-                                    <div class="task-avatar-row" id="taskMembersList">
-                                        <button type="button" class="task-avatar-add" data-action="add-member">+</button>
-                                    </div>
-                                </div>
-                                <div>
-                                    <div class="task-meta-label">Labels</div>
-                                    <div class="task-avatar-row" id="taskLabelsList">
-                                        <button type="button" class="task-avatar-add" data-action="add-label">+</button>
-                                    </div>
-                                </div>
-                            </div>
-                            <div class="task-meta-grid">
-                                <div>
-                                    <div class="task-meta-label">Priority</div>
-                                    <select id="taskPriority" data-change-action="schedule-auto-save" class="modern-input task-meta-input" style="height:42px; padding:0 36px 0 14px; font-size:16px;">
-                                        <option value="">None</option>
-                                        <option value="high">🔴 High</option>
-                                        <option value="med">🟡 Medium</option>
-                                        <option value="low">🟢 Low</option>
-                                    </select>
-                                </div>
-                                <div>
-                                    <div class="task-meta-label">Event Date &amp; Time</div>
-                                    <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
-                                        <input type="datetime-local" id="taskDueDateNative" data-change-action="schedule-auto-save" class="modern-input task-meta-input" style="padding: 6px 12px; min-width: 150px; flex-grow: 1; font-size: 16px;">
-                                        <button type="button" id="taskDueDateBtn" data-action="open-custom-date-picker" class="modern-input task-meta-input" style="padding: 10px 14px; flex-grow: 1; min-width: 150px; text-align: left; cursor: pointer; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.12); color: #fff; border-radius: 12px; font-size: 0.95rem; min-height: 44px;">
-                                            <span id="taskDueDateBtnLabel" style="color: var(--text-muted);">Set date &amp; time…</span>
-                                        </button>
-                                        <span class="badge warning" id="taskTimeLeft" style="display:none;">3w 2d left</span>
-                                    </div>
-                                </div>
-                                <div>
-                                    <div class="task-meta-label">Event Location</div>
-                                    <input type="text" id="taskEventLocation" data-input-action="schedule-auto-save" class="modern-input task-meta-input" placeholder="e.g. The Quad" style="padding: 6px 12px; font-size: 16px;">
-                                </div>
-                            </div>
-                        </div>
-
-                        <div class="task-section">
-                            <div class="task-section-heading"><h3>Description</h3></div>
-                            <div class="task-rich-box">
+                    <div id="modalTabDetails"><div class="cp-grid">
+                        <div class="cp-main">
+                            <div id="taskModalCover" class="modal-cover"></div>
+                            <textarea id="taskTitleInput" rows="1" data-input-action="schedule-auto-save" placeholder="Card name" aria-label="Card name" required></textarea>
+                            <span id="taskModalListName" hidden></span>
+                            <div class="task-rich-box cp-desc">
                                 <div class="task-rich-toolbar">
                                     <button type="button" class="rt-btn" data-action="format-text" data-arg="bold" title="Bold" style="min-height:44px;min-width:44px;"><b>B</b></button>
                                     <button type="button" class="rt-btn" data-action="format-text" data-arg="italic" title="Italic" style="min-height:44px;min-width:44px;"><i>I</i></button>
@@ -3520,62 +3760,27 @@
                                 <div id="taskContentInput" contenteditable="true" data-input-action="schedule-auto-save" class="modern-input rich-text-editor task-rich-editor" placeholder="Add a more detailed description..." style="font-size: 16px; line-height: 1.6; outline: none; overflow-y: auto; word-break: break-word;" data-action="handle-rich-text-click"></div>
                             </div>
                         </div>
-
-                        <div id="customFieldsSection" class="task-section">
-                            <div class="task-section-heading"><h3>Custom Fields</h3></div>
-                            <div class="form-row task-rich-box" id="customFieldsContainer" style="padding: 20px;"></div>
-                        </div>
-
-                        <div id="attachmentsSection" class="task-section">
-                            <div class="task-section-heading-split">
-                                <div class="task-section-heading"><h3>File Links &amp; Attachments</h3></div>
-                                <div style="display:flex; align-items:center; gap:8px; flex-wrap: wrap;">
-                                    <button type="button" class="task-lock-btn" style="border-color: rgba(255, 255, 255, 0.12); background: rgba(255, 255, 255, 0.035); color: #A78BFA;" data-action="prompt-attach-link">🔗 Attach Link</button>
-                                    <button type="button" class="task-lock-btn" style="border-color: rgba(255, 255, 255, 0.12); background: rgba(255, 255, 255, 0.035); color: #A78BFA;" data-action="dom-click-target" data-target="driveUploadInput">📎 Upload</button>
-                                    <button type="button" id="lockMondayFilesBtn" data-action="lock-monday-files" class="task-lock-btn" style="display:none;">🔒 Lock Files</button>
-                                    <div id="mondayFilesLockedBadge" class="task-locked-badge" style="display:none;">🔒 Files Locked</div>
-                                </div>
-                            </div>
-                            <div id="attachmentsContainer"></div>
-                            <div class="attachment-drop-hint">Drop files here to upload them to Google Drive</div>
-                        </div>
-
-                        <div class="task-section">
-                            <div class="task-section-heading"><h3>Posting Schedule</h3></div>
-                            <div class="posting-accordion">
-                                <div class="posting-accordion-item open" data-type="story" style="--ps-color: #BF5AF2;">
-                                    <button type="button" class="posting-accordion-toggle" data-action="toggle-posting-section" data-arg="story">
-                                        <span class="posting-accordion-label"><span class="posting-accordion-dot"></span> IG Story <span class="posting-accordion-count" id="storyDateCount"></span></span>
-                                        <span class="posting-accordion-chevron" id="storyChevron">⌄</span>
-                                    </button>
-                                    <div class="posting-accordion-body" id="storyAccordionBody">
-                                        <div class="post-date-list" id="postStoryList"></div>
-                                        <button type="button" class="post-date-add-btn" data-action="add-post-date" data-arg="story">+ Add Date</button>
-                                    </div>
-                                </div>
-                                <div class="posting-accordion-item" data-type="photo" style="--ps-color: #0A84FF;">
-                                    <button type="button" class="posting-accordion-toggle" data-action="toggle-posting-section" data-arg="photo">
-                                        <span class="posting-accordion-label"><span class="posting-accordion-dot"></span> IG Photo <span class="posting-accordion-count" id="photoDateCount"></span></span>
-                                        <span class="posting-accordion-chevron" id="photoChevron">⌄</span>
-                                    </button>
-                                    <div class="posting-accordion-body" id="photoAccordionBody">
-                                        <div class="post-date-list" id="postPhotoList"></div>
-                                        <button type="button" class="post-date-add-btn" data-action="add-post-date" data-arg="photo">+ Add Date</button>
-                                    </div>
-                                </div>
-                                <div class="posting-accordion-item" data-type="reel" style="--ps-color: #FF2D55;">
-                                    <button type="button" class="posting-accordion-toggle" data-action="toggle-posting-section" data-arg="reel">
-                                        <span class="posting-accordion-label"><span class="posting-accordion-dot"></span> IG Reel <span class="posting-accordion-count" id="reelDateCount"></span></span>
-                                        <span class="posting-accordion-chevron" id="reelChevron">⌄</span>
-                                    </button>
-                                    <div class="posting-accordion-body" id="reelAccordionBody">
-                                        <div class="post-date-list" id="postReelList"></div>
-                                        <button type="button" class="post-date-add-btn" data-action="add-post-date" data-arg="reel">+ Add Date</button>
-                                    </div>
-                                </div>
+                        <div class="cp-side">
+                            <div class="facts">
+                                <div><label for="settingMoveList">List</label><select id="settingMoveList" class="modern-input"></select></div>
+                                <div><span class="k">Due</span><input type="datetime-local" id="taskDueDateNative" data-change-action="schedule-auto-save" class="modern-input task-meta-input" style="padding: 6px 12px; min-width: 150px; flex-grow: 1; font-size: 16px;">
+                                        <button type="button" id="taskDueDateBtn" data-action="open-custom-date-picker" class="modern-input task-meta-input" style="padding: 10px 14px; flex-grow: 1; min-width: 150px; text-align: left; cursor: pointer; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.12); color: #fff; border-radius: 12px; font-size: 0.95rem; min-height: 44px;">
+                                            <span id="taskDueDateBtnLabel" style="color: var(--text-muted);">Set date &amp; time…</span>
+                                        </button><span class="badge warning" id="taskTimeLeft" style="display:none;"></span></div>
+                                <div><label for="taskEventLocation">Location</label><input type="text" id="taskEventLocation" data-input-action="schedule-auto-save" class="modern-input task-meta-input" placeholder="e.g. The Quad" style="padding: 6px 12px; font-size: 16px;"></div>
+                                <div><span class="k">Members</span><div class="task-avatar-row" id="taskMembersList"></div></div>
+                                <div><span class="k">Labels</span><div class="task-avatar-row" id="taskLabelsList"></div></div>
+                                <div><label for="taskPriority">Priority</label><select id="taskPriority" data-change-action="schedule-auto-save" class="modern-input task-meta-input" style="height:42px; padding:0 36px 0 14px; font-size:16px;">
+                                        <option value="">None</option>
+                                        <option value="high">🔴 High</option>
+                                        <option value="med">🟡 Medium</option>
+                                        <option value="low">🟢 Low</option>
+                                    </select></div>
                             </div>
                         </div>
-
+                        <div class="cp-secs">
+                        <div class="seg" id="cpSeg"><button type="button" data-tv="sec:checklist">Checklist</button><button type="button" data-tv="sec:posts">Posts</button><button type="button" data-tv="sec:comments">Comments</button><button type="button" data-tv="sec:files">Files</button></div>
+                        <div class="cp-sec" data-sec="checklist">
                         <div class="task-section">
                             <div class="cl-section-header" style="display: flex; justify-content: space-between; align-items: center; gap: 6px; flex-wrap: wrap; margin-bottom: 12px;">
                                 <div class="cl-section-title-group" style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
@@ -3608,7 +3813,45 @@
                             <button type="button" class="sidebar-btn" id="showChecklistInputBtn" style="margin-top: 10px; width: fit-content;" data-action="show-checklist-input">+ Add an item</button>
                             <div id="checklistCalendarContainer" style="display:none; margin-top: 16px;"></div>
                         </div>
-
+                        </div>
+                        <div class="cp-sec" data-sec="posts">
+                        <div class="task-section">
+                            <div class="task-section-heading"><h3>Posting Schedule</h3></div>
+                            <div class="posting-accordion">
+                                <div class="posting-accordion-item open" data-type="story" style="--ps-color: #BF5AF2;">
+                                    <button type="button" class="posting-accordion-toggle" data-action="toggle-posting-section" data-arg="story">
+                                        <span class="posting-accordion-label"><span class="posting-accordion-dot"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4a8 8 0 100 16 8 8 0 000-16 M12 9v6 M9 12h6"/></svg></span> IG Story <span class="posting-accordion-count" id="storyDateCount"></span></span>
+                                        <span class="posting-accordion-chevron" id="storyChevron">⌄</span>
+                                    </button>
+                                    <div class="posting-accordion-body" id="storyAccordionBody">
+                                        <div class="post-date-list" id="postStoryList"></div>
+                                        <button type="button" class="post-date-add-btn" data-action="add-post-date" data-arg="story">+ Add Date</button>
+                                    </div>
+                                </div>
+                                <div class="posting-accordion-item" data-type="photo" style="--ps-color: #0A84FF;">
+                                    <button type="button" class="posting-accordion-toggle" data-action="toggle-posting-section" data-arg="photo">
+                                        <span class="posting-accordion-label"><span class="posting-accordion-dot"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v13H4z M4 16l5-5 4 4 2-2 5 4"/></svg></span> IG Photo <span class="posting-accordion-count" id="photoDateCount"></span></span>
+                                        <span class="posting-accordion-chevron" id="photoChevron">⌄</span>
+                                    </button>
+                                    <div class="posting-accordion-body" id="photoAccordionBody">
+                                        <div class="post-date-list" id="postPhotoList"></div>
+                                        <button type="button" class="post-date-add-btn" data-action="add-post-date" data-arg="photo">+ Add Date</button>
+                                    </div>
+                                </div>
+                                <div class="posting-accordion-item" data-type="reel" style="--ps-color: #FF2D55;">
+                                    <button type="button" class="posting-accordion-toggle" data-action="toggle-posting-section" data-arg="reel">
+                                        <span class="posting-accordion-label"><span class="posting-accordion-dot"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14v16H5z M10 9l5 3-5 3z"/></svg></span> IG Reel <span class="posting-accordion-count" id="reelDateCount"></span></span>
+                                        <span class="posting-accordion-chevron" id="reelChevron">⌄</span>
+                                    </button>
+                                    <div class="posting-accordion-body" id="reelAccordionBody">
+                                        <div class="post-date-list" id="postReelList"></div>
+                                        <button type="button" class="post-date-add-btn" data-action="add-post-date" data-arg="reel">+ Add Date</button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        </div>
+                        <div class="cp-sec" data-sec="comments">
                         <div class="task-section task-modal-comments">
                             <div class="task-comments-header"><h3>Comments</h3></div>
                             <div class="task-comments-list custom-scrollbar" id="activityLog"></div>
@@ -3622,12 +3865,32 @@
                                 </div>
                             </div>
                         </div>
-                    </div>
+                        </div>
+                        <div class="cp-sec" data-sec="files">
+                        <div id="attachmentsSection" class="task-section">
+                            <div class="task-section-heading-split">
+                                <div class="task-section-heading"><h3>File Links &amp; Attachments</h3></div>
+                                <div style="display:flex; align-items:center; gap:8px; flex-wrap: wrap;">
+                                    <button type="button" class="task-lock-btn" style="border-color: rgba(255, 255, 255, 0.12); background: rgba(255, 255, 255, 0.035); color: #A78BFA;" data-action="prompt-attach-link">🔗 Attach Link</button>
+                                    <button type="button" class="task-lock-btn" style="border-color: rgba(255, 255, 255, 0.12); background: rgba(255, 255, 255, 0.035); color: #A78BFA;" data-action="dom-click-target" data-target="driveUploadInput">📎 Upload</button>
+                                    <button type="button" id="lockMondayFilesBtn" data-action="lock-monday-files" class="task-lock-btn" style="display:none;">🔒 Lock Files</button>
+                                    <div id="mondayFilesLockedBadge" class="task-locked-badge" style="display:none;">🔒 Files Locked</div>
+                                </div>
+                            </div>
+                            <div id="attachmentsContainer"></div>
+                            <div class="attachment-drop-hint">Drop files here to upload them to Google Drive</div>
+                        </div>
+
+                        <div id="customFieldsSection" class="task-section">
+                            <div class="task-section-heading"><h3>Custom Fields</h3></div>
+                            <div class="form-row task-rich-box" id="customFieldsContainer" style="padding: 20px;"></div>
+                        </div>
+                        </div>
+                        </div>
+                    </div></div>
                     <div id="modalTabSettings" class="task-section" style="display: none;">
                         <div class="task-section-heading"><h3>Card Settings</h3></div>
                         <div class="task-rich-box" style="padding: 20px;">
-                            <label class="stat-label" style="margin-top: 0;">Move to List</label>
-                            <select id="settingMoveList" class="modern-input" style="margin-bottom: 20px; font-size:16px;"></select>
 
                             <label class="stat-label">Position in List</label>
                             <select id="settingTaskPosition" class="modern-input" style="margin-bottom: 30px; font-size:16px;" data-change-action="schedule-auto-save"></select>
@@ -3639,6 +3902,7 @@
                     </div>
                 </div>
             </div>
+            <div class="cp-foot"><button type="button" id="cpDone" data-tv="card-done"></button></div>
         </form>
     </div>
 </div>
@@ -4213,7 +4477,7 @@
     let currentView = 'today';
     let calDate = new Date();
     let calendarMode = 'grid';
-    let calendarType = 'events';
+    let calendarType = 'all'; // 'all', 'events' or 'planner' (posts)
 
     function generateId() { return Math.random().toString(36).substr(2, 9); }
     
@@ -5434,6 +5698,7 @@
     function switchView(viewName) {
         if(!isAuthenticated) return;
         currentView = viewName;
+        document.body.dataset.view = viewName;
         clearBulkSelection();
         document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
         const tabEl = document.getElementById('tab-' + viewName);
@@ -5448,6 +5713,7 @@
         if (viewName === 'calendar') renderCalendar();
         if (viewName === 'settings') { renderSettings(); renderUserProfile(); }
         if (viewName === 'duesoon') renderDueSoon();
+        if (viewName === 'inbox') renderInbox();
     }
 
     let searchQuery = '';
@@ -5471,79 +5737,6 @@
         if (e.target.tagName === 'A') {
             window.open(e.target.href, '_blank');
         }
-    }
-
-    function renderDueSoon() {
-        const container = document.getElementById('due-soon-content');
-        if (!container) return;
-        const now = new Date();
-        const cutoff = new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000);
-        const upcoming = appData.tasks
-            .filter(t => t.dueDate && !t.completed)
-            .map(t => ({ task: t, date: new Date(t.dueDate) }))
-            .filter(({ date }) => date >= now && date <= cutoff)
-            .sort((a, b) => a.date - b.date);
-        const overdue = appData.tasks
-            .filter(t => t.dueDate && !t.completed)
-            .map(t => ({ task: t, date: new Date(t.dueDate) }))
-            .filter(({ date }) => date < now)
-            .sort((a, b) => b.date - a.date);
-        if (upcoming.length === 0 && overdue.length === 0) {
-            container.innerHTML = '<div style="text-align:center; color:var(--text-muted); margin-top:60px; font-size:1rem;">No upcoming events in the next 30 days 🎉</div>';
-            return;
-        }
-        function countdownBadge(date) {
-            const diff = date - now;
-            const days = Math.floor(diff / 86400000);
-            const hrs  = Math.floor((diff % 86400000) / 3600000);
-            if (days > 7)  return { label: days + 'd away',      bg: 'rgba(52,199,89,0.15)',   color: '#34C759' };
-            if (days > 3)  return { label: days + 'd away',      bg: 'rgba(255,149,0,0.15)',   color: '#FF9500' };
-            if (days > 0)  return { label: days + 'd ' + hrs + 'h', bg: 'rgba(255,59,48,0.15)', color: '#FF3B30' };
-            return             { label: hrs + 'h away',            bg: 'rgba(255,59,48,0.2)',    color: '#FF3B30' };
-        }
-        let html = '';
-        if (overdue.length > 0) {
-            html += '<div class="due-section-header" style="color:#FF3B30;">⚠️ Overdue</div>';
-            overdue.forEach(({ task, date }) => {
-                const board = appData.boards.find(b => b.id === task.boardId);
-                const dateStr = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }).format(date);
-                const priorityDot = task.priority ? `<span class="priority-dot priority-${task.priority}" style="margin-right:4px;"></span>` : '';
-                html += `<div class="due-row" data-action="open-task-modal" data-col-id="${task.columnId}" data-task-id="${task.id}">
-                    ${priorityDot}
-                    <div style="flex:1; min-width:0;">
-                        <div style="font-weight: 600; font-size:0.95rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(task.title)}</div>
-                        <div style="font-size:0.78rem; color:var(--text-muted); margin-top:2px;">${board ? escapeHtml(board.name) : ''} ${task.eventLocation ? '· 📍' + escapeHtml(task.eventLocation) : ''}</div>
-                    </div>
-                    <span class="due-countdown" style="background:rgba(255,59,48,0.15); color:#FF3B30;">${dateStr}</span>
-                </div>`;
-            });
-        }
-        const buckets = [
-            { label: '📅 Today',       filter: d => { const t = new Date(now); t.setHours(23,59,59,999); return d <= t; } },
-            { label: '🗓 This Week',    filter: d => { const t = new Date(now); t.setDate(t.getDate()+7); const s = new Date(now); s.setHours(23,59,59,999); return d > s && d <= t; } },
-            { label: '📆 Next 2 Weeks', filter: d => { const w = new Date(now); w.setDate(w.getDate()+7); const e = new Date(now); e.setDate(e.getDate()+14); return d > w && d <= e; } },
-            { label: '🔭 This Month',   filter: d => { const e = new Date(now); e.setDate(e.getDate()+14); return d > e; } },
-        ];
-        buckets.forEach(bucket => {
-            const items = upcoming.filter(({ date }) => bucket.filter(date));
-            if (items.length === 0) return;
-            html += '<div class="due-section-header">' + bucket.label + '</div>';
-            items.forEach(({ task, date }) => {
-                const board = appData.boards.find(b => b.id === task.boardId);
-                const badge = countdownBadge(date);
-                const dateStr = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }).format(date);
-                const priorityDot = task.priority ? `<span class="priority-dot priority-${task.priority}" style="margin-right:4px;"></span>` : '';
-                html += `<div class="due-row" data-action="open-task-modal" data-col-id="${task.columnId}" data-task-id="${task.id}">`
-                    + priorityDot
-                    + '<div style="flex:1; min-width:0;">'
-                    + `<div style="font-weight: 600; font-size:0.95rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(task.title)}</div>`
-                    + `<div style="font-size:0.78rem; color:var(--text-muted); margin-top:2px;">${board ? escapeHtml(board.name) : ''}${task.eventLocation ? ' · 📍' + escapeHtml(task.eventLocation) : ''}</div>`
-                    + '</div>'
-                    + `<span class="due-countdown" style="background:${badge.bg}; color:${badge.color};">${dateStr}</span>`
-                    + '</div>';
-            });
-        });
-        container.innerHTML = html;
     }
 
     function renderApp() {
@@ -5577,7 +5770,9 @@
         const activeBoard = appData.boards.find(b => b.id === appData.activeBoardId);
         if (pill) pill.innerText = activeBoard ? activeBoard.year : 'No Workspace';
         const avatarEl = document.getElementById('headerAvatar');
-        if (avatarEl) avatarEl.innerHTML = getAvatarContent(currentUserName || currentUserEmail || '');
+        const phoneAvatar = document.getElementById('phoneAvatar');
+        [avatarEl, phoneAvatar].forEach(el => { if (el) el.innerHTML = getAvatarContent(currentUserName || currentUserEmail || ''); });
+        document.getElementById('phoneWorkspace').textContent = activeBoard ? activeBoard.year : 'No workspace';
         renderSideSummary();
     }
 
@@ -6243,7 +6438,10 @@
         const container = document.getElementById('view-board');
         if (!container) return;
         renderSideSummary();
+        // Keep each list where the person left it when the board redraws.
+        const scrolled = new Map([...container.querySelectorAll('.column-body')].map(b => [b.dataset.colId, b.scrollTop]));
         container.innerHTML = '';
+        document.getElementById('boardSeg').innerHTML = '';
         if (!appData.activeBoardId) {
             container.innerHTML = '<div style="padding: 40px; color: var(--text-muted); text-align:center; width: 100%;">Create a new board to start adding tasks.</div>';
             return;
@@ -6288,26 +6486,10 @@
             const header = document.createElement('div');
             header.className = 'column-header';
             const colMembers = col.members || [];
-            const directTaskCount = appData.tasks.filter(t => t.columnId === col.id).length;
-            const memberAvatars = colMembers.map((m, i) => {
-                return `<div class="avatar" style="width:22px;height:22px;font-size:0.55rem;border:2px solid #111;margin-left:${i===0?'0':'2px'};cursor:pointer;" title="Remove ${escapeHtml(m)}" data-action="remove-column-member" data-col-id="${col.id}" data-member="${escapeHtml(m)}">${getAvatarContent(m)}</div>`;
-            }).join('');
-            const memberBar = `<div style="display:flex;align-items:center;margin-top:5px;">${memberAvatars}<button data-action="add-column-member" data-arg="${col.id}" style="width:22px;height:22px;border-radius:50%;background:rgba(255,255,255,0.07);border:1.5px dashed rgba(255,255,255,0.2);color:var(--text-muted);font-size:0.85rem;cursor:pointer;display:flex;align-items:center;justify-content:center;margin-left:${colMembers.length?'2px':'0'};flex-shrink:0;transition:0.2s;" data-hover-style="background:rgba(139, 92, 246,0.2);border-color:#A78BFA;color:#A78BFA" data-normal-style="background:rgba(255,255,255,0.07);border-color:rgba(255,255,255,0.2);color:var(--text-muted)" title="Add member">+</button></div>`;
-            let assignedHtml = col.assignedTo ? `<div class="column-assignee">${escapeHtml(col.assignedTo)}</div>` : '';
-            header.innerHTML = `
-                <div style="display: flex; flex-direction: column; flex-grow: 1; padding-right: 10px; align-items: flex-start;">
-                    <span style="line-height: 1.2;">${escapeHtml(col.title)}</span>
-                    ${assignedHtml}
-                    ${memberBar}
-                </div>
-                <div style="display: flex; align-items: center; gap: 6px;">
-                    <div class="column-actions">
-                    <button class="col-action-btn" data-action="sort-column-by-due-date" data-arg="${col.id}" title="Sort by due date">↕ Due</button>
-                    <button class="col-action-btn" data-action="edit-column-details" data-arg="${col.id}" title="Edit List">Edit</button>
-                    <button class="col-action-btn delete" data-action="delete-column" data-arg="${col.id}" title="Delete List">&times;</button>
-                    </div>
-                    <div class="column-count-badge">${directTaskCount}</div>
-                </div>`;
+            const openCount = appData.tasks.filter(t => t.columnId === col.id && !t.completed).length;
+            const people = col.assignedTo || colMembers.map(m => colMembers.length > 1 ? m.split(' ')[0] : m).join(', ');
+            header.innerHTML = `<div style="min-width:0"><h1>${escapeHtml(col.title)}</h1><div class="lane-own"><span class="c-avs">${colMembers.slice(0, 4).map(tvAv).join('')}</span>${escapeHtml(people)}</div></div>
+                <div class="lane-side">${openCount} open<button class="ic" data-tv="lane-menu:${col.id}" aria-label="${tvAttr(col.title)} options">${tvIcon('more')}</button></div>`;
             const body = document.createElement('div');
             body.className = 'column-body';
             body.dataset.colId = col.id;
@@ -6342,57 +6524,12 @@
             }
             colTasks.forEach(task => {
                 const taskEl = document.createElement('div');
-                let isOverdue = false;
-                let postingHtml = '';
-                
-                if (task.dueDate) {
-                    const evDate = new Date(task.dueDate);
-                    const now = new Date();
-                    const diffMs = evDate - now;
-                    const isPast = diffMs < 0;
-                    isOverdue = isPast && !task.completed;
-                    
-                    const absDiff = Math.abs(diffMs);
-                    const totalMins = Math.floor(absDiff / 60000);
-                    const days = Math.floor(totalMins / 1440);
-                    const hrs = Math.floor((totalMins % 1440) / 60);
-                    const mins = totalMins % 60;
-                    let countdownStr = '';
-                    let countdownColor = '';
-                    
-                    if (isPast) { 
-                        countdownStr = task.completed ? 'Event passed' : '⚠️ Overdue'; 
-                        countdownColor = task.completed ? 'color: #a1a1aa;' : 'color: #FF3B30;'; 
-                    }
-                    else if (days > 0) { countdownStr = days + 'd ' + hrs + 'h away'; countdownColor = days <= 3 ? 'color: #FF9500;' : 'color: #34C759;'; }
-                    else if (hrs > 0) { countdownStr = hrs + 'h ' + mins + 'm away'; countdownColor = 'color: #FF3B30;'; }
-                    else { countdownStr = mins + 'm away'; countdownColor = 'color: #FF3B30;'; }
-                    
-                    const dateStr = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric' }).format(evDate);
-                    const timeStr = new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: '2-digit' }).format(evDate);
-                    postingHtml = `<div class="card-meta-item card-due" title="${task.eventLocation ? escapeHtml(task.eventLocation) : ''}">
-                        <svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>
-                        <span>${dateStr}, ${timeStr}</span>
-                        <span class="card-countdown" style="${countdownColor}">${countdownStr.replace('⚠️ ', '')}</span>
-                    </div>`;
-                }
-
+                const isOverdue = !!task.dueDate && new Date(task.dueDate) < new Date() && !tvIsDone(task);
                 if (task._mirrored) taskEl.classList.add('is-mirrored');
                 taskEl.className = 'task-card' + (task.completed ? ' is-complete' : '') + (selectedCards.has(task.id) ? ' selected' : '') + (task._mirrored ? ' is-mirrored' : '') + (isOverdue ? ' is-overdue' : '');
                 taskEl.style.position = 'relative';
                 taskEl.draggable = !selectedCards.size;
                 taskEl.id = task.id;
-                let clHtml = '';
-                if(task.checklist && task.checklist.length > 0) {
-                    const doneCnt = task.checklist.filter(i => i.done).length;
-                    const total = task.checklist.length;
-                    const clColor = doneCnt === total ? '#34C759' : 'var(--text-muted)';
-                    clHtml = `<div class="card-meta-item" style="color: ${clColor};" title="Checklist"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="5"/><path d="M8 12.5l2.5 2.5L16 9.5"/></svg><span>${doneCnt}/${total}</span></div>`;
-                }
-                let labelsHtml = '';
-                if(task.labels && task.labels.length > 0) {
-                    labelsHtml = `<div class="card-labels">${task.labels.map(l => `<span class="label-tag ${l.color}">${escapeHtml(l.text)}</span>`).join('')}</div>`;
-                }
                 const colMembersList = col.members || [];
                 const taskMembersList = task.members || [];
                 const allMembersSet = new Set([...colMembersList, ...taskMembersList]);
@@ -6407,34 +6544,14 @@
                 
                 const isCollab = allMembers.length > 1 || task._mirrored || isMirroredElsewhere;
                 if (isCollab) taskEl.classList.add('is-collab');
-                let membersHtml = '';
-                if (allMembers.length > 0 || isCollab) {
-                    const collabBadge = isCollab ? '<span class="collab-badge">Collab</span>' : '';
-                    const avatars = allMembers.map(m => {
-                        const isListMember = colMembersList.includes(m);
-                        const isTaskMember = taskMembersList.includes(m);
-                        const borderStyle = (isListMember && isTaskMember) ? 'border-color:#A78BFA;' : isListMember ? 'border-color:#BF5AF2;' : '';
-                        const titleNote = (isListMember && isTaskMember) ? ' (list + card)' : isListMember ? ' (list member)' : ' (card member)';
-                        return '<div class="avatar" style="width:24px;height:24px;font-size:0.6rem;' + borderStyle + '" title="' + escapeHtml(m + titleNote) + '">' + getAvatarContent(m) + '</div>';
-                    }).join('');
-                    membersHtml = collabBadge + '<div class="collab-avatars">' + avatars + '</div>';
-                }
-                let coverHtml = '';
-                if(task.coverImage) { coverHtml = `<div class="card-cover"><img src="${task.coverImage}" loading="lazy" alt="" data-error-action="img-retry-once"></div>`; }
-                let attachmentBadge = '';
-                if(task.attachments && task.attachments.length > 0) { attachmentBadge = `<div class="card-meta-item" title="Attachments"><svg viewBox="0 0 24 24"><path d="M21 11.5l-8.6 8.6a5 5 0 0 1-7.1-7.1l8.6-8.6a3.5 3.5 0 0 1 5 5l-8.6 8.6a2 2 0 0 1-2.8-2.8l7.9-7.9"/></svg><span>${task.attachments.length}</span></div>`; }
-
-                const priorityDotHtml = task.priority ? `<span class="priority-dot priority-${task.priority}" style="margin-right:6px; vertical-align:middle;"></span>` : '';
-                const completeBtnHtml = `<button class="complete-btn" data-action="toggle-complete" data-arg="${task.id}" title="${task.completed ? 'Mark incomplete' : 'Mark complete'}">${task.completed ? '✓' : ''}</button>`;
-                
                 const orderBtnsHtml = task._mirrored ? '' : `
-                    <div class="card-order-btns">
+                    <div class="c-order">
                         <button class="col-action-btn" data-action="move-task-up" data-arg="${task.id}" title="Move Up">▲</button>
                         <button class="col-action-btn" data-action="move-task-down" data-arg="${task.id}" title="Move Down">▼</button>
                     </div>
                 `;
 
-                taskEl.innerHTML = `${coverHtml}${completeBtnHtml}${labelsHtml}<div class="card-title">${priorityDotHtml}${escapeHtml(task.title || 'Untitled Task')}</div><div class="card-footer"><div class="card-meta">${postingHtml}${clHtml}${attachmentBadge}</div><div class="card-footer-members">${orderBtnsHtml}${membersHtml}</div></div>`;
+                taskEl.innerHTML = tvCardInner(task, { cover: true, members: allMembers, collab: isCollab }) + orderBtnsHtml;
                 taskEl.onclick = (e) => {
                     if (e.target.classList.contains('complete-btn')) return;
                     if (e.shiftKey || selectedCards.size > 0) {
@@ -6451,7 +6568,7 @@
             });
             const addBtn = document.createElement('button');
             addBtn.className = 'add-task-btn';
-            addBtn.innerHTML = '+ Add Task';
+            addBtn.textContent = 'Add a card';
             addBtn.onclick = () => openTaskModal(col.id);
             body.appendChild(addBtn);
             colEl.appendChild(header);
@@ -6463,6 +6580,8 @@
         addColBtn.innerHTML = '+ Add List';
         addColBtn.onclick = () => openModal('colModal');
         container.appendChild(addColBtn);
+        container.querySelectorAll('.column-body').forEach(b => { b.scrollTop = scrolled.get(b.dataset.colId) || 0; });
+        tvBoardSeg(boardCols);
     }
 
     function setCalendarMode(mode) { calendarMode = mode; renderCalendar(); }
@@ -6475,41 +6594,18 @@
         wrapper.innerHTML = '';
         
         const isMobile = window.innerWidth <= 900;
-        const activeMode = isMobile ? 'list' : calendarMode;
         
         const year = calDate.getFullYear();
         const month = calDate.getMonth();
         const monthYearStr = new Intl.DateTimeFormat('en-US', { month: 'long', year: 'numeric' }).format(calDate);
         
-        const typeToggleHtml = `
-            <div style="background: rgba(255,255,255,0.05); padding: 4px; border-radius: 8px; display: flex; gap: 4px; flex-shrink: 0;">
-                <button class="col-action-btn ${calendarType === 'events' ? 'active' : ''}" style="${calendarType === 'events' ? 'background:var(--gradient-accent);color:#fff;' : ''}" data-action="set-calendar-type" data-arg="events">Events</button>
-                <button class="col-action-btn ${calendarType === 'planner' ? 'active' : ''}" style="${calendarType === 'planner' ? 'background:var(--gradient-accent);color:#fff;' : ''}" data-action="set-calendar-type" data-arg="planner">Content Calendar</button>
-            </div>
-        `;
-
-        wrapper.innerHTML = `
-            <div class="calendar-header">
-                <div class="calendar-header-controls" style="display: flex; gap: 10px; flex: 1; align-items: center; flex-wrap: wrap;">
-                    <button class="cal-nav-btn" data-action="change-month-neg1" aria-label="Previous month">&#8249;</button>
-                    <button class="cal-nav-btn" data-action="change-month-1" aria-label="Next month">&#8250;</button>
-                    ${typeToggleHtml}
-                </div>
-                <h2 class="calendar-month-title" style="margin: 0; font-weight: 600; font-size: 1.5rem; flex: 2; text-align: center; letter-spacing: -0.02em; color: var(--text-main);">${monthYearStr}</h2>
-                <div class="view-toggle-wrap" style="display: flex; flex: 1; justify-content: flex-end;">
-                    <div style="background: rgba(255,255,255,0.05); padding: 4px; border-radius: 8px; display: flex; gap: 4px;">
-                        <button class="col-action-btn ${calendarMode === 'grid' ? 'active' : ''}" style="${calendarMode === 'grid' ? 'background:var(--gradient-accent);color:#fff;' : ''}" data-action="set-calendar-mode" data-arg="grid">Grid</button>
-                        <button class="col-action-btn ${calendarMode === 'list' ? 'active' : ''}" style="${calendarMode === 'list' ? 'background:var(--gradient-accent);color:#fff;' : ''}" data-action="set-calendar-mode" data-arg="list">List</button>
-                    </div>
-                </div>
-            </div>`;
-            
         let items = [];
-        if (calendarType === 'events') {
+        if (calendarType !== 'planner') {
             appData.tasks.filter(t => t.boardId === appData.activeBoardId && t.dueDate).forEach(t => {
-                items.push({ date: t.dueDate, type: 'Event', task: t });
+                items.push({ date: t.dueDate, type: 'Event', hex: '#8b5cf6', task: t });
             });
-        } else {
+        }
+        if (calendarType !== 'events') {
             appData.tasks.filter(t => t.boardId === appData.activeBoardId).forEach(t => {
                 const ps = normalizePostingSchedule(t.postingSchedule);
                 ps.story.forEach(d => { if (d) items.push({ date: d, type: 'Story', hex: '#BF5AF2', task: t }); });
@@ -6518,7 +6614,10 @@
             });
         }
 
-        if (activeMode === 'list') {
+        if (isMobile) { tvPhoneCalendar(wrapper, items, monthYearStr); return; }
+        wrapper.innerHTML = tvCalHead(monthYearStr);
+
+        if (calendarMode === 'list') {
             const listContainer = document.createElement('div');
             listContainer.className = 'list-view-container';
             const monthItems = items.filter(item => { const d = new Date(item.date); return d.getMonth() === month && d.getFullYear() === year; });
@@ -6537,7 +6636,7 @@
                 for (const [date, dayItems] of Object.entries(grouped)) {
                     const groupEl = document.createElement('div');
                     groupEl.className = 'planner-date-group';
-                    groupEl.innerHTML = `<div class="planner-date-header" style="color: ${calendarType === 'events' ? '#A78BFA' : '#BF5AF2'};">${date}</div>`;
+                    groupEl.innerHTML = `<div class="planner-date-header">${date}</div>`;
                     dayItems.forEach(item => {
                         const row = document.createElement('div');
                         row.className = 'planner-task-row';
@@ -6545,7 +6644,7 @@
                         const time = new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute:'2-digit' }).format(new Date(item.date));
                         
                         let badgeHtml = '';
-                        if (calendarType === 'planner') {
+                        if (item.type !== 'Event') {
                             badgeHtml = `<span class="label-tag" style="background: rgba(255,255,255,0.1); color: ${item.hex}; border-color: ${item.hex}; flex-shrink: 0;">${item.type}</span>`;
                         }
                         
@@ -6577,7 +6676,7 @@
                 if(isToday) cell.classList.add('today');
                 const dateStr = `${year}-${String(month + 1).padStart(2, '0')}-${String(i).padStart(2, '0')}`;
                 
-                let addBtnHtml = calendarType === 'planner' ? `<button class="add-post-btn-cal" data-action="open-quick-post-modal" data-arg="${dateStr}">+ Add Post</button>` : '';
+                let addBtnHtml = calendarType !== 'events' ? `<button class="add-post-btn-cal" data-action="open-quick-post-modal" data-arg="${dateStr}">+ Add Post</button>` : '';
                 cell.innerHTML = `<div class="calendar-date"><span>${i}</span>${addBtnHtml}</div>`;
                 
                 const dayItems = items.filter(item => item.date.startsWith(dateStr));
@@ -6586,7 +6685,7 @@
                     const pill = document.createElement('div'); 
                     pill.className = 'calendar-task-pill'; 
                     
-                    if (calendarType === 'planner') {
+                    if (item.type !== 'Event') {
                         pill.style.borderLeft = `3px solid ${item.hex}`; 
                         pill.innerText = `${item.type}: ${item.task.title}`; 
                     } else {
@@ -8209,96 +8308,19 @@
         if (!fab) return;
         const enabled = !appData.settings || !appData.settings.cabbieAi || appData.settings.cabbieAi.enabled !== false;
         fab.classList.toggle('hidden', !enabled);
-        initCabbieFabDrag();
+        document.body.classList.toggle('no-orb', !enabled);
+        initCabbieFab();
     }
 
     function isCabbieMobileViewport() {
         return window.innerWidth <= 900;
     }
 
-    function clampCabbieFabPosition(left, top) {
+    function initCabbieFab() {
         const fab = document.getElementById('cabbieFab');
-        const size = fab ? fab.offsetWidth || 58 : 58;
-        const margin = 8;
-        const maxLeft = Math.max(margin, window.innerWidth - size - margin);
-        const maxTop = Math.max(margin, window.innerHeight - size - margin);
-        return { left: Math.min(Math.max(left, margin), maxLeft), top: Math.min(Math.max(top, margin), maxTop) };
-    }
-
-    function applyCabbieFabPosition(left, top) {
-        const fab = document.getElementById('cabbieFab');
-        if (!fab) return;
-        const clamped = clampCabbieFabPosition(left, top);
-        fab.style.left = clamped.left + 'px';
-        fab.style.top = clamped.top + 'px';
-        fab.style.right = 'auto';
-        fab.style.bottom = 'auto';
-    }
-
-    function applyCabbieFabLayout() {
-        const fab = document.getElementById('cabbieFab');
-        if (!fab) return;
-        if (!isCabbieMobileViewport()) {
-            fab.style.left = ''; fab.style.top = ''; fab.style.right = ''; fab.style.bottom = '';
-            return;
-        }
-        let saved = null;
-        try { saved = JSON.parse(localStorage.getItem('cabbieFabPos') || 'null'); } catch (e) {}
-        if (saved && typeof saved.left === 'number' && typeof saved.top === 'number') {
-            applyCabbieFabPosition(saved.left, saved.top);
-        } else {
-            fab.style.left = ''; fab.style.top = ''; fab.style.right = ''; fab.style.bottom = '';
-        }
-    }
-
-    function initCabbieFabDrag() {
-        const fab = document.getElementById('cabbieFab');
-        if (!fab || fab.dataset.dragInit) return;
-        fab.dataset.dragInit = '1';
-        applyCabbieFabLayout();
-
-        let pointerDown = false, dragging = false, justDragged = false;
-        let startX = 0, startY = 0, startLeft = 0, startTop = 0;
-        const DRAG_THRESHOLD = 6;
-
-        fab.addEventListener('pointerdown', (e) => {
-            if (!isCabbieMobileViewport()) return;
-            pointerDown = true;
-            dragging = false;
-            const rect = fab.getBoundingClientRect();
-            startX = e.clientX; startY = e.clientY;
-            startLeft = rect.left; startTop = rect.top;
-            try { fab.setPointerCapture(e.pointerId); } catch (err) {}
-        });
-
-        fab.addEventListener('pointermove', (e) => {
-            if (!pointerDown) return;
-            const dx = e.clientX - startX;
-            const dy = e.clientY - startY;
-            if (!dragging && Math.hypot(dx, dy) > DRAG_THRESHOLD) dragging = true;
-            if (dragging) applyCabbieFabPosition(startLeft + dx, startTop + dy);
-        });
-
-        function endDrag() {
-            if (!pointerDown) return;
-            pointerDown = false;
-            if (dragging) {
-                const rect = fab.getBoundingClientRect();
-                try { localStorage.setItem('cabbieFabPos', JSON.stringify({ left: rect.left, top: rect.top })); } catch (e) {}
-                justDragged = true;
-                setTimeout(() => { justDragged = false; }, 50);
-            }
-            dragging = false;
-        }
-        fab.addEventListener('pointerup', endDrag);
-        fab.addEventListener('pointercancel', endDrag);
-
-        fab.addEventListener('click', (e) => {
-            if (justDragged) { e.preventDefault(); e.stopPropagation(); return; }
-            toggleCabbiePanel();
-        });
-
-        window.addEventListener('resize', applyCabbieFabLayout);
+        if (!fab || fab.dataset.ready) return;
+        fab.dataset.ready = '1';
+        fab.addEventListener('click', toggleCabbiePanel);
     }
 
     function toggleCabbiePanel() {
@@ -8314,7 +8336,9 @@
             if (note) note.style.display = hasKey ? 'none' : 'block';
             const messages = document.getElementById('cabbieMessages');
             if (messages && messages.children.length === 0) {
-                appendCabbieMessage('bot', `Hey${currentUserName ? ' ' + currentUserName : ''}! I'm Cabbie AI 🚕. Ask me about due dates, posting schedules, labels, or cards on this board — or tell me to make a change, like "move Put Your Records On to Completed" or "label it Priority in red".`);
+                const summary = tvSummary(tvData(currentUserEmail));
+                appendCabbieMessage('bot', `Hi ${tvFirst(currentUserEmail)}. ${summary}. What do you need?`);
+                messages.insertAdjacentHTML('beforeend', '<div class="chips">' + ['What’s overdue?', 'What posts this week?', 'Write a caption'].map(q => `<button class="chip" data-tv="ask:${q}">${q}</button>`).join('') + '</div>');
             }
             const input = document.getElementById('cabbieInput');
             if (input) setTimeout(() => input.focus(), 300);
@@ -8458,30 +8482,30 @@
             `- Today screen: the first tab. Shows the next event, overdue cards, checklist items assigned to you, posts going out this week and more.`,
             `- Customize your Today screen, color, tabs and opening tab: Today -> sliders button (or Settings -> My Account -> "Customize My View").`,
             `- Change, lock or preview another person's view, or set the team default: Settings -> Team Views (admin-only).`,
-            `- Create a card: click "+ Add Task" at the bottom of any list on the board.`,
-            `- Create a list/column: board view -> "+ Add List" at the end of the columns.`,
-            `- Rename/reassign/reorder a list: click that list's edit icon -> "Edit List".`,
+            `- Create a card: click the + button in the header, or "Add a card" at the bottom of any list on the board.`,
+            `- Create a list/column: board view -> "+ Add List" at the end of the columns (on phones, "+ List" at the end of the list switcher).`,
+            `- Rename, reorder, sort or delete a list, or change who is on it: board -> the "..." button next to the list's name.`,
             `- Add/remove a label on a card: open the card -> Labels "+" (or Options -> Labels) to add; click the "x" on a label chip to remove.`,
-            `- Set a due date: open the card -> Details tab -> Due Date field.`,
-            `- Set the event location: open the card -> "Event Location" field next to the due date.`,
-            `- Set IG Story/Photo/Reel posting dates: open the card -> Details tab -> Posting Schedule section -> "+ Add Date" under Story/Photo/Reel. Or from Calendar view, click a date -> "Schedule Post".`,
-            `- Move a card to another list: drag and drop it on the board, or open the card -> Options -> Settings tab -> "Move to List", or multi-select cards and use the bulk-move bar.`,
-            `- Mark a card complete: click the circular checkmark button on the card, or inside the card modal.`,
-            `- Add a comment: open the card -> comment box at the bottom -> type and submit (supports @mentions).`,
-            `- Add an attachment: open the card -> Options -> "Attach Link" (paste a URL) or "Upload File" (goes to Google Drive).`,
-            `- Create/switch/rename/delete a workspace ("year"): topbar workspace pill -> Workspace panel. New/Rename/Delete are admin-only.`,
-            `- Automations (trigger -> action rules, e.g. "when a label is added, move to Completed"): topbar "Automations" button -> "+ Create Rule", pick a trigger and one or more actions, "Save Rule".`,
+            `- Set a due date: open the card -> the Due row.`,
+            `- Set the event location: open the card -> the Location row.`,
+            `- Set IG Story/Photo/Reel posting dates: open the card -> Posts tab -> "+ Add Date" under Story/Photo/Reel. Or from the Calendar, pick a day -> "Schedule a post" (phones) or "+ Add Post" (computers).`,
+            `- Move a card to another list: drag and drop it on the board, or open the card -> the List row, or multi-select cards and use the bulk-move bar.`,
+            `- Mark a card complete: click the circle on the card, or open it and press "Mark complete".`,
+            `- Add a comment: open the card -> Comments tab -> type and submit (supports @mentions).`,
+            `- Add an attachment: open the card -> Files tab -> "Attach Link" (paste a URL) or "Upload" (goes to Google Drive).`,
+            `- Create/switch/rename/delete a workspace ("year"): the workspace name in the sidebar (or the CAB Marketing name at the top on phones) -> Workspace panel. New/Rename/Delete are admin-only.`,
+            `- Automations (trigger -> action rules, e.g. "when a label is added, move to Completed"): "Automations" in the sidebar (or in Settings on phones) -> "+ Create Rule", pick a trigger and one or more actions, "Save Rule".`,
             `- Control which lists a user can hide: Settings -> User Management -> "List Visibility Control" (admin-only). Users toggle "Hide lists I'm not part of" in Settings -> My Account.`,
             `- Connect Monday.com: Settings -> Integrations -> "Monday.com Integration" (admin-only): API token, board ID, team name, field mapping, then "Save Settings" / "Fetch Now".`,
             `- Sync to Google Calendar: Settings -> Integrations -> "Google Calendar Sync" (admin-only): paste a webhook URL, "Save Settings" or "Sync to Google Calendar".`,
-            `- Change branding (logo, app icon, board background image): Settings -> Branding (admin-only).`,
+            `- Change branding (logo, app icon, sign-in background image): Settings -> Branding (admin-only).`,
             `- Back up or restore data: Settings -> Data (admin-only): "Export Data (JSON)"/"Import Data" for local files, or "Save Cloud Backup"/"Restore from Cloud" for a Supabase snapshot (auto-backs up once a day too).`,
             `- Import from Trello: Workspace panel -> "Import" -> paste Trello JSON, either as a whole new workspace or as cards added to the current one.`,
             `- Select multiple cards at once: shift-click cards on the board to multi-select, then use the bulk action bar at the bottom to move or delete them together.`,
-            `- Search cards: the search bar in the topbar filters the current board's cards by title, description, location, and label text.`,
-            `- Notifications: bell icon opens the notification panel; notification preferences (assign, comment, due date, move, checklist, labels) are toggled there too.`,
-            `- See what's coming up: the "Due" tab shows overdue cards and everything due in the next 30 days.`,
-            `- Checklists: inside a card, add/reorder/check off items, assign items to a user, view them as a list or as a mini calendar, and save/load reusable checklist templates.`
+            `- Search cards: the search bar in the topbar filters the current board's cards by title, description, location, and label text. On phones, tap the magnifier at the top.`,
+            `- Notifications: the Inbox tab (bell) lists them; its sliders button opens notification settings (assign, comment, due date, move, checklist, labels).`,
+            `- See what's coming up: "Due Soon" in the sidebar (on phones, Calendar -> "See everything due soon") shows overdue cards and everything due in the next 30 days.`,
+            `- Checklists: open a card -> Checklist tab, then add/reorder/check off items, assign items to a user, view them as a list or as a mini calendar, and save/load reusable checklist templates.`
         ].join('\n');
     }
 
@@ -9329,7 +9353,7 @@
     function updateNotifBadge() {
         const unread = getNotifications().filter(n => !n.read).length;
         const text = unread > 99 ? '99+' : String(unread);
-        ['notifBadge', 'notifBadgeMobile'].forEach(id => {
+        ['notifBadgeMobile'].forEach(id => {
             const badge = document.getElementById(id);
             if (!badge) return;
             if (unread > 0) { badge.style.display = 'flex'; badge.innerText = text; }
@@ -9660,26 +9684,7 @@
         }, 200);
     }
 
-    function renderNotifList() {
-        const list = document.getElementById('notifList');
-        if (!list) return;
-        const notifs = getNotifications();
-        if (notifs.length === 0) {
-            list.innerHTML = '<div class="notif-empty"><div style="font-size:2rem; margin-bottom:12px;">🔔</div><div>No notifications yet</div></div>';
-            return;
-        }
-        list.innerHTML = notifs.map(n => {
-            const timeAgo = getTimeAgo(n.timestamp);
-            return `<div class="notif-item ${n.read ? '' : 'unread'}" data-action="handle-notif-click" data-arg="${n.id}">
-                <div class="notif-icon" style="background:${n.iconBg}">${n.icon}</div>
-                <div class="notif-body">
-                    <div class="notif-body-title">${escapeHtml(n.title)}</div>
-                    <div class="notif-body-desc">${escapeHtml(n.body)}</div>
-                    <div class="notif-body-time">${timeAgo}</div>
-                </div>
-            </div>`;
-        }).join('');
-    }
+    function renderNotifList() { renderInbox(); }
 
     function escapeHtml(str) {
         const d = document.createElement('div'); d.textContent = str; return d.innerHTML;
@@ -9754,7 +9759,6 @@
         renderNotifList();
         // Open the card if taskId exists
         if (notif.taskId) {
-            toggleNotifPanel();
             const task = appData.tasks.find(t => t.id === notif.taskId);
             if (task) {
                 openTaskModal(task.columnId, task.id);
@@ -10254,6 +10258,7 @@
         hideChecklistInput();
         setChecklistView('list');
         openModal('taskModal');
+        tvCardOpened(taskId);
     }
 
     function renderMembers() {
@@ -13585,6 +13590,7 @@
     });
 </script>
 <!-- ── Personal views: Today screen, per-person layout, admin Team Views, load-in ── -->
+<div id="searchPage"><div><input id="searchPageInput" class="modern-input" type="search" placeholder="Search cards" aria-label="Search cards" autocomplete="off"><button class="ic" data-tv="unfind" aria-label="Close search"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12 M18 6L6 18"/></svg></button></div><div class="stack" id="searchResults"></div></div>
 <div id="viewEditorModal" class="modal-overlay" data-action="close-modal" data-arg="viewEditorModal">
     <div class="modal-content" role="dialog" aria-modal="true" aria-label="Customize view" id="viewEditorBody" data-action="stop-propagation"></div>
 </div>
@@ -13748,16 +13754,11 @@
         },
         late(d) {
             if (!d.late.length) return null;
-            return [tvPanel(d.late.slice(0, 5).map(({ t, at }) => {
-                const n = -tvDays(at);
-                return `<div class="td-row">${tvCheck(`data-tv="complete" data-task="${tvAttr(t.id)}"`, false, 'Complete ' + (t.title || ''))}
-                    <button class="td-open" ${tvOpenAttrs(t)}><b>${escapeHtml(t.title || '')}</b><small class="late">${n < 1 ? 'Due earlier today' : tvPlural(n, 'day') + ' late'}</small></button></div>`;
-            }), 'late'), tvMore(d.late.length)];
+            return [`<div class="stack">${d.late.slice(0, 5).map(x => tvCard(x.t)).join('')}</div>`, tvMore(d.late.length)];
         },
         mine: d => d.mine.length ? [tvPanel(d.mine.map(tvItemRow))] : [`<div class="td-empty">Nothing on your list. Checklist items assigned to you show up here.</div>`],
         approve: d => d.approve.length ? [tvPanel(d.approve.map(tvItemRow))] : null,
-        week: d => d.posts.length ? [tvPanel(d.posts.map(({ t, type, at }) => `<div class="td-row"><span class="td-post" style="background:${TV_POST[type][1]}"><svg viewBox="0 0 24 24">${TV_POST[type][2]}</svg></span>
-            <button class="td-open" ${tvOpenAttrs(t)}><b>${escapeHtml(t.title || '')}</b><small>${TV_POST[type][0]}, ${tvWhen(at)}</small></button></div>`))] : null,
+        week: d => d.posts.length ? [`<div class="stack">${d.posts.map(p => tvPost(p)).join('')}</div>`] : null,
         ready(d) {
             const l = d.upcoming.filter(x => (x.t.checklist || []).length).slice(0, 5);
             return l.length ? [tvPanel(l.map(({ t, at }) => `<button class="td-ready" ${tvOpenAttrs(t)}><span class="td-line"><span>${escapeHtml(t.title || '')}</span><span class="td-sub">${tvDone(t)} of ${t.checklist.length} done, ${tvDays(at) < 1 ? 'today' : tvPlural(tvDays(at), 'day')}</span></span>${tvBar(tvDone(t) / t.checklist.length * 100)}</button>`))] : null;
@@ -13768,11 +13769,11 @@
                 return { u, cards: d.open.filter(t => tvHas(t.members, ids)).length, items: d.open.reduce((n, t) => n + (t.checklist || []).filter(i => !i.done && tvHas(i.assignedTo, ids)).length, 0) };
             }).sort((a, b) => b.cards + b.items - a.cards - a.items);
             const max = Math.max(1, ...l.map(x => x.cards + x.items));
-            return l.length ? [tvPanel(l.map(x => `<div class="td-load"><span class="td-line"><span class="td-who"><span class="avatar">${getAvatarContent(x.u.name)}</span>${escapeHtml(x.u.name)}</span><span class="td-sub">${tvPlural(x.cards, 'card')}, ${tvPlural(x.items, 'task')}</span></span>${tvBar((x.cards + x.items) / max * 100)}</div>`))] : null;
+            return l.length ? [tvPanel(l.map(x => `<div class="td-load"><span class="td-line"><span class="td-who">${tvAv(x.u.name)}${escapeHtml(x.u.name)}</span><span class="td-sub">${tvPlural(x.cards, 'card')}, ${tvPlural(x.items, 'task')}</span></span>${tvBar((x.cards + x.items) / max * 100)}</div>`))] : null;
         },
         next(d, v) {
             const l = d.upcoming.slice(v.on.includes('hero') ? 1 : 0);
-            return l.length ? [tvPanel(l.slice(0, 5).map(({ t, at }) => `<div class="td-row"><button class="td-open" ${tvOpenAttrs(t)}><b>${escapeHtml(t.title || '')}</b><small>${tvWhen(at)}${t.eventLocation ? ', ' + escapeHtml(t.eventLocation) : ''}</small></button></div>`)), tvMore(l.length)] : null;
+            return l.length ? [`<div class="stack">${l.slice(0, 5).map(x => tvCard(x.t)).join('')}</div>`, tvMore(l.length)] : null;
         }
     };
 
@@ -13801,7 +13802,7 @@
         el.innerHTML = `<div class="td-wrap">
             ${_tvPreview ? `<div class="td-preview"><span>Previewing ${escapeHtml(tvFirst(email))}’s view</span><button data-tv="exit-preview">Exit preview</button></div>` : ''}
             <div class="td-head"><div><h1>Good ${h < 12 ? 'morning' : h < 17 ? 'afternoon' : 'evening'}, ${escapeHtml(tvFirst(email))}</h1><p>${tvSummary(d)}</p></div>
-            ${canEdit ? `<button class="icon-btn" data-tv="edit-mine" aria-label="Customize Today" title="Customize Today"><svg viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg></button>` : ''}</div>
+            ${canEdit ? `<button class="ic" data-tv="edit-mine" aria-label="Customize Today" title="Customize Today">${tvIcon('tune')}</button>` : ''}</div>
             <div class="td-cols">${mods || `<div class="td-empty">Nothing to show right now.${canEdit ? '<button class="td-link" data-tv="edit-mine">Choose what appears</button>' : ''}</div>`}</div></div>`;
         el.scrollTop = top;
     }
@@ -13829,6 +13830,203 @@
         }
         saveData();
     }
+
+    // ── Shared pieces of the Stage theme ──
+    const TV_ICONS = {
+        search: 'M11 4a7 7 0 100 14 7 7 0 000-14 M20 20l-4-4', plus: 'M12 5v14 M5 12h14', down: 'M6 9l6 6 6-6', back: 'M15 5l-7 7 7 7', next: 'M9 5l7 7-7 7', x: 'M6 6l12 12 M18 6L6 18',
+        check: 'M5 13l4 4L19 7', clip: 'M20 12l-8 8a5 5 0 01-7-7l8-8a3.5 3.5 0 015 5l-8 8a2 2 0 01-3-3l7-7', more: 'M5 12h.01 M12 12h.01 M19 12h.01', tune: 'M4 7h9 M17 7h3 M4 17h3 M11 17h9 M15 5v4 M9 15v4'
+    };
+    const tvIcon = n => `<svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><path d="${TV_ICONS[n]}"/></svg>`;
+    const TV_TINTS = ['#d97706,#9333ea', '#a855f7,#c026d3', '#8b5cf6,#4f46e5', '#3b82f6,#4f46e5', '#0ea5e9,#0f766e', '#ec4899,#be185d'];
+    function tvAv(name) {
+        const i = (appData.settings?.users || []).findIndex(u => u.name === name);
+        return `<span class="avatar" title="${tvAttr(name)}" style="background:linear-gradient(135deg,${TV_TINTS[(i < 0 ? String(name).length : i) % TV_TINTS.length]})">${getAvatarContent(name)}</span>`;
+    }
+    const tvShortDate = at => new Intl.DateTimeFormat('en-US', { weekday: 'short', month: 'short', day: 'numeric' }).format(at);
+    const tvTime = at => new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: '2-digit' }).format(at);
+    const tvISO = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    function tvIsDone(t) { return t.completed || (appData.columns.find(c => c.id === t.columnId)?.title || '').trim().toLowerCase() === 'completed'; }
+
+    // Inside of a card: check, title, facts, labels, faces. The board and every list use it.
+    function tvCardInner(t, o = {}) {
+        const at = t.dueDate ? new Date(t.dueDate).getTime() : NaN, late = at < Date.now() && !tvIsDone(t), list = t.checklist || [], n = -tvDays(at);
+        const meta = [
+            isNaN(at) ? '' : late ? `<span class="r">${n < 1 ? 'Due earlier today' : tvPlural(n, 'day') + ' late'}</span>` : `<span title="${tvAttr(t.eventLocation || '')}">${tvWhen(at)}</span>`,
+            list.length ? `<span title="Checklist">${tvIcon('check')}${tvDone(t)}/${list.length}</span>` : '',
+            t.attachments?.length ? `<span title="Attachments">${tvIcon('clip')}${t.attachments.length}</span>` : ''
+        ].join('');
+        const tags = (o.collab ? '<span class="label-tag purple">Collab</span>' : '') + (t.labels || []).map(l => `<span class="label-tag ${tvAttr(l.color)}">${escapeHtml(l.text)}</span>`).join('');
+        const faces = o.members || t.members || [];
+        return `${o.cover && t.coverImage ? `<div class="card-cover"><img src="${tvAttr(t.coverImage)}" loading="lazy" alt="" data-error-action="img-retry-once"></div>` : ''}
+            <div class="c-row"><button class="complete-btn" data-action="toggle-complete" data-arg="${tvAttr(t.id)}" title="${t.completed ? 'Mark incomplete' : 'Mark complete'}" aria-label="${t.completed ? 'Reopen' : 'Complete'} ${tvAttr(t.title || '')}">${t.completed ? '✓' : ''}</button>
+            <div class="c-main"><div class="card-title">${t.priority ? `<span class="priority-dot priority-${tvAttr(t.priority)}" style="margin-right:6px;vertical-align:middle"></span>` : ''}${escapeHtml(t.title || 'Untitled Task')}</div>
+            ${meta ? `<div class="c-meta">${meta}</div>` : ''}${tags ? `<div class="c-tags">${tags}</div>` : ''}</div>
+            <div class="c-avs">${faces.slice(0, 3).map(tvAv).join('')}</div></div>`;
+    }
+    const tvCard = (t, o) => `<div class="tcard ${t.dueDate && new Date(t.dueDate) < new Date() && !tvIsDone(t) ? 'late' : ''}" role="button" tabindex="0" ${tvOpenAttrs(t)}>${tvCardInner(t, o)}</div>`;
+    const tvPost = ({ t, type, at }, when = true) => `<button class="tpost" ${tvOpenAttrs(t)}><span class="td-post" style="background:${TV_POST[type][1]}"><svg viewBox="0 0 24 24">${TV_POST[type][2]}</svg></span>
+        <span><b>${escapeHtml(t.title || '')}</b><small>${TV_POST[type][0]}, ${when ? tvWhen(at) : tvTime(at)}</small></span></button>`;
+    // tcard is a div so its complete button can be a real button; give it the keyboard behavior of one.
+    document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.classList?.contains('tcard')) e.target.click(); });
+
+    // ── Board: list switcher (phones) and list menu ──
+    function tvBoardSeg(cols) {
+        const seg = document.getElementById('boardSeg'), board = document.getElementById('view-board');
+        seg.innerHTML = cols.map((c, i) => `<button data-tv="lane:${i}">${escapeHtml(c.title)}</button>`).join('') + '<button data-tv="new-list" aria-label="Add a list">+ List</button>';
+        const sync = () => {
+            const at = Math.round(board.scrollLeft / (board.clientWidth || 1));
+            [...seg.children].forEach((b, i) => {
+                const on = i === at;
+                if (on && b.getAttribute('aria-pressed') !== 'true') seg.scrollTo({ left: b.offsetLeft - seg.offsetLeft - (seg.clientWidth - b.offsetWidth) / 2, behavior: 'smooth' });
+                b.setAttribute('aria-pressed', on);
+            });
+        };
+        board.onscroll = sync;
+        sync();
+    }
+    function tvVisibleColumn() {
+        const cols = [...document.querySelectorAll('#view-board .column-body')], board = document.getElementById('view-board');
+        if (currentView === 'board' && cols.length) return cols[isCabbieMobileViewport() ? Math.min(cols.length - 1, Math.round(board.scrollLeft / (board.clientWidth || 1))) : 0].dataset.colId;
+        const all = appData.columns.filter(c => c.boardId === appData.activeBoardId).sort((a, b) => a.order - b.order);
+        return (all.find(c => tvHas(c.members, tvIds(currentUserEmail))) || all[0])?.id;
+    }
+    function tvLaneMenu(id) {
+        const col = appData.columns.find(c => c.id === id);
+        if (!col) return;
+        _tvDraft = null;
+        const row = (act, label, cls = '') => `<button data-action="${act}" data-arg="${tvAttr(id)}" data-tv="shut" class="${cls}">${label}</button>`;
+        document.getElementById('viewEditorBody').innerHTML = `<div class="ve-top"><h2>${escapeHtml(col.title)}</h2><button class="ic" data-tv="shut" aria-label="Close">${tvIcon('x')}</button></div>
+            <div class="ve-label">People on this list</div><div class="ve-list lane-menu">${(col.members || []).map(m => `<button data-action="remove-column-member" data-col-id="${tvAttr(id)}" data-member="${tvAttr(m)}" data-tv="shut"><span class="td-who">${tvAv(m)}${escapeHtml(m)}</span><span class="danger">Remove</span></button>`).join('')}${row('add-column-member', 'Add someone')}</div>
+            <div class="ve-label">List</div><div class="ve-list lane-menu">${row('sort-column-by-due-date', 'Sort by due date')}${row('edit-column-details', 'Rename or move')}${row('delete-column', 'Delete list', 'danger')}</div>`;
+        openModal('viewEditorModal');
+    }
+
+    // ── Calendar on phones: month of dots, then the chosen day ──
+    let _tvDay = tvISO(new Date());
+    function tvCalHead(title) {
+        const chip = (k, l) => `<button class="chip" data-action="set-calendar-type" data-arg="${k}" aria-pressed="${calendarType === k}">${l}</button>`;
+        const phone = isCabbieMobileViewport(), mode = (k, l) => `<button class="chip" data-action="set-calendar-mode" data-arg="${k}" aria-pressed="${calendarMode === k}">${l}</button>`;
+        return `<div class="cal-head"><h1>${title}</h1><div><button class="ic" data-action="change-month-neg1" aria-label="Previous month">${tvIcon('back')}</button><button class="ic" data-action="change-month-1" aria-label="Next month">${tvIcon('next')}</button></div></div>
+            <div class="chips cal-tools">${chip('all', 'All')}${chip('events', 'Events')}${chip('planner', 'Posts')}<span class="end">${phone ? '' : mode('grid', 'Month') + mode('list', 'List')}<button class="chip" data-tv="cal-today">Today</button></span></div>`;
+    }
+    function tvPhoneCalendar(wrapper, items, title) {
+        const y = calDate.getFullYear(), m = calDate.getMonth(), lead = new Date(y, m, 1).getDay(), weeks = Math.ceil((lead + new Date(y, m + 1, 0).getDate()) / 7), today = tvISO(new Date());
+        const kind = i => i.type.toLowerCase(), color = i => i.type === 'Event' ? (new Date(i.date) < new Date() && !tvIsDone(i.task) ? '#ef4444' : '#8b5cf6') : TV_POST[kind(i)][1];
+        const on = k => items.filter(i => i.date.startsWith(k)).sort((a, b) => a.date < b.date ? -1 : 1);
+        let days = '';
+        for (let i = 0; i < weeks * 7; i++) {
+            const d = new Date(y, m, 1 - lead + i), k = tvISO(d), l = on(k);
+            days += `<button class="dot-day ${d.getMonth() !== m ? 'out' : ''} ${k === today ? 'now' : ''}" data-tv="day:${k}" aria-pressed="${k === _tvDay}" aria-label="${tvShortDate(d)}, ${tvPlural(l.length, 'item')}">${d.getDate()}<span>${l.slice(0, 3).map(x => `<i style="background:${color(x)}"></i>`).join('')}</span></button>`;
+        }
+        const l = on(_tvDay), next = items.map(i => i.date.slice(0, 10)).filter(k => k > _tvDay).sort()[0], label = k => tvShortDate(new Date(k + 'T12:00'));
+        wrapper.innerHTML = `${tvCalHead(title)}<div class="dots">${['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'].map(x => `<small>${x}</small>`).join('')}${days}</div>
+            <div class="cal-day"><h2>${label(_tvDay)}</h2><div class="stack">${l.map(i => i.type === 'Event' ? tvCard(i.task) : tvPost({ t: i.task, type: kind(i), at: new Date(i.date).getTime() }, false)).join('')
+                || `<div class="td-empty">Nothing scheduled.${next ? `<button class="td-link" data-tv="day:${next}">Go to ${label(next)}</button>` : ''}</div>`}
+            ${calendarType === 'events' ? '' : `<button class="add-task-btn" data-action="open-quick-post-modal" data-arg="${_tvDay}">Schedule a post</button>`}</div>
+            ${tvView(tvEmail()).hide.includes('duesoon') ? '' : '<button class="td-link" style="margin-top:12px" data-action="switch-view" data-arg="duesoon">See everything due soon</button>'}</div>`;
+    }
+
+    // ── Due soon ──
+    function renderDueSoon() {
+        const now = Date.now(), dated = appData.tasks.filter(t => t.dueDate && !tvIsDone(t)).map(t => ({ t, at: new Date(t.dueDate).getTime() })).sort((a, b) => a.at - b.at);
+        const groups = [
+            ['Overdue', dated.filter(x => x.at < now).reverse()],
+            ['Today', dated.filter(x => x.at >= now && tvDays(x.at) === 0)],
+            ['This week', dated.filter(x => tvDays(x.at) >= 1 && tvDays(x.at) <= 7)],
+            ['Next two weeks', dated.filter(x => tvDays(x.at) > 7 && tvDays(x.at) <= 14)],
+            ['Within 30 days', dated.filter(x => tvDays(x.at) > 14 && x.at <= now + 30 * TV_DAY)]
+        ].filter(g => g[1].length);
+        document.getElementById('due-soon-content').innerHTML = `<div class="page"><div class="page-head"><div><h1>Due soon</h1><p>The next 30 days, across every workspace</p></div></div>
+            ${groups.map(([name, l]) => `<h2>${name}</h2><div class="stack">${l.map(x => tvCard(x.t)).join('')}</div>`).join('') || '<div class="td-empty">Nothing due in the next 30 days.</div>'}</div>`;
+    }
+
+    // ── Inbox ──
+    function renderInbox() {
+        const el = document.getElementById('view-inbox');
+        if (!el || currentView !== 'inbox') return;
+        const all = getNotifications(), unread = all.filter(n => !n.read).length, top = el.scrollTop;
+        const people = (appData.settings?.users || []).map(u => u.name).filter(Boolean);
+        el.innerHTML = `<div class="page"><div class="page-head"><div><h1>Inbox</h1><p>${unread ? unread + ' unread' : 'All caught up'}</p></div>
+            <div>${unread ? '<button class="td-link" data-action="mark-all-notifs-read">Mark all read</button>' : all.length ? '<button class="td-link" data-action="clear-all-notifs">Clear all</button>' : ''}<button class="ic" data-action="toggle-notif-panel" aria-label="Notification settings">${tvIcon('tune')}</button></div></div>
+            ${all.map(n => {
+                const who = people.find(p => String(n.body || '').startsWith(p) || String(n.title || '').startsWith(p));
+                return `<button class="note ${n.read ? '' : 'new'}" data-action="handle-notif-click" data-arg="${tvAttr(n.id)}">${who ? tvAv(who) : `<span class="avatar" style="background:${tvAttr(n.iconBg || '#3f3f46')}">${escapeHtml(n.icon || '!')}</span>`}
+                    <span><b>${escapeHtml(n.title || '')}</b> ${escapeHtml(n.body || '')}<small>${getTimeAgo(n.timestamp)}</small></span></button>`;
+            }).join('') || '<div class="td-empty">No notifications yet. Mentions, assignments and reminders land here.</div>'}</div>`;
+        el.scrollTop = top;
+    }
+
+    // ── Search ──
+    function tvSearch(open) {
+        const page = document.getElementById('searchPage'), input = document.getElementById('searchPageInput');
+        page.classList.toggle('on', open);
+        if (open) { input.value = ''; tvDrawSearch(); input.focus(); }
+    }
+    function tvDrawSearch() {
+        const q = document.getElementById('searchPageInput').value.trim().toLowerCase();
+        const hit = t => [t.title, (t.description || '').replace(/<[^>]*>?/gm, ''), t.eventLocation, ...(t.labels || []).map(l => l.text), ...(t.members || [])].some(s => (s || '').toLowerCase().includes(q));
+        const l = q ? appData.tasks.filter(t => t.boardId === appData.activeBoardId && hit(t)).slice(0, 40) : [];
+        document.getElementById('searchResults').innerHTML = l.map(t => tvCard(t)).join('') || `<div class="td-empty">${q ? 'No cards match that.' : 'Search by title, place, label or person.'}</div>`;
+    }
+
+    // ── Card page ──
+    function tvSection(name) {
+        document.querySelectorAll('#taskModal .cp-sec').forEach(s => s.classList.toggle('on', s.dataset.sec === name));
+        document.querySelectorAll('#cpSeg button').forEach(b => b.setAttribute('aria-pressed', b.dataset.tv === 'sec:' + name));
+    }
+    function tvFitTitle() {
+        const el = document.getElementById('taskTitleInput');
+        el.style.height = 'auto';
+        el.style.height = el.scrollHeight + 'px';
+    }
+    function tvCardOpened(taskId) {
+        const t = taskId && appData.tasks.find(x => x.id === taskId), btn = document.getElementById('cpDone');
+        btn.textContent = !t ? 'Add card' : t.completed ? 'Reopen card' : 'Mark complete';
+        btn.className = t?.completed ? 'q' : '';
+        btn.dataset.id = t ? taskId : '';
+        tvSection('checklist');
+        requestAnimationFrame(() => { tvFitTitle(); if (!t) document.getElementById('taskTitleInput').focus(); });
+    }
+    function tvCardDone(e) {
+        const id = document.getElementById('cpDone').dataset.id;
+        if (!id && !document.getElementById('taskTitleInput').value.trim()) { showToast('Give the card a name first'); return; }
+        closeModal(null, 'taskModal'); // saves any pending edits
+        if (id) { toggleComplete(id, e); renderApp(); }
+    }
+
+    // Capture phase, so a menu row closes its sheet before the action it triggers opens another.
+    document.addEventListener('click', e => {
+        if (_tvPreview && e.target.closest('#view-today .complete-btn')) { e.stopPropagation(); showToast('Exit the preview to check things off'); return; }
+        const act = e.target.closest('#taskModal [data-action]')?.dataset.action;
+        if (act === 'show-checklist-input') tvSection('checklist');
+        if (act === 'prompt-attach-link' || e.target.closest('[data-target="driveUploadInput"]')) tvSection('files');
+        if (e.target.closest('#searchResults [data-action="open-task-modal"]') && !e.target.closest('.complete-btn')) tvSearch(false);
+        const el = e.target.closest('[data-tv]');
+        if (!el || !isAuthenticated) return;
+        const i = el.dataset.tv.indexOf(':'), key = i < 0 ? el.dataset.tv : el.dataset.tv.slice(0, i), arg = el.dataset.tv.slice(i + 1), board = document.getElementById('view-board');
+        switch (key) {
+            case 'shut': closeModal(null, 'viewEditorModal'); break;
+            case 'lane': board.scrollTo({ left: arg * board.clientWidth, behavior: tvCalm() ? 'auto' : 'smooth' }); break;
+            case 'lane-menu': tvLaneMenu(arg); break;
+            case 'new-list': openModal('colModal'); break;
+            case 'new-card': { const id = tvVisibleColumn(); if (id) openTaskModal(id); else showToast('Add a list first'); break; }
+            case 'find': tvSearch(true); break;
+            case 'unfind': tvSearch(false); break;
+            case 'day': _tvDay = arg; calDate = new Date(arg + 'T12:00'); renderCalendar(); break;
+            case 'cal-today': _tvDay = tvISO(new Date()); calDate = new Date(); renderCalendar(); break;
+            case 'sec': tvSection(arg); break;
+            case 'card-done': tvCardDone(e); break;
+            case 'ask': document.getElementById('cabbieInput').value = arg; el.parentElement.remove(); sendCabbieMessage(); break;
+        }
+    }, true);
+    document.addEventListener('input', e => {
+        if (e.target.id === 'searchPageInput') tvDrawSearch();
+        if (e.target.id === 'taskTitleInput') tvFitTitle();
+    });
+    document.addEventListener('keydown', e => {
+        if (e.key === 'Enter' && e.target.id === 'taskTitleInput') { e.preventDefault(); e.target.blur(); }
+        if (e.key === 'Escape') tvSearch(false);
+    });
 
     // ── View editor (own screen, or anyone's for admins) ──
     function tvEdit(email) {
@@ -13976,467 +14174,6 @@
         setTimeout(reveal, 650);
         setTimeout(() => { tvHideLoadIn(); setTimeout(() => { el.style.background = ''; }, 520); }, 1350);
     }
-</script>
-<!-- AI Orb: live WebGL plasma sphere rendered inside the Cabbie AI floating button -->
-<style>
-    #cabbieFab.cabbie-fab.has-orb {
-        background: transparent !important;
-        border: none !important;
-        backdrop-filter: none !important;
-        -webkit-backdrop-filter: none !important;
-        box-shadow: 0 10px 28px rgba(60, 70, 220, 0.35), 0 4px 14px rgba(170, 60, 220, 0.22) !important;
-        font-size: 0 !important;
-        overflow: visible;
-    }
-    #cabbieFab.cabbie-fab.has-orb:hover { box-shadow: 0 12px 34px rgba(70, 90, 255, 0.48), 0 4px 18px rgba(200, 70, 230, 0.3) !important; }
-    #cabbiePanel .cabbie-header-title .icon.has-orb { background: transparent !important; border-radius: 50%; font-size: 0; position: relative; overflow: visible; }
-    #cabbiePanel .cabbie-header-title .icon .ai-orb-mini { position: absolute; inset: -5px; width: calc(100% + 10px); height: calc(100% + 10px); display: block; pointer-events: none; }
-    #cabbieFab .ai-orb-canvas {
-        position: absolute; top: -12px; left: -12px;
-        width: calc(100% + 24px); height: calc(100% + 24px);
-        pointer-events: none; display: block;
-    }
-</style>
-<script>
-(() => {
-    "use strict";
-    const fab = document.getElementById('cabbieFab');
-    if (!fab) return;
-
-    // ---------------------------------------------------------------------
-    // Shaders: 3D domain-warped fluid plasma sphere (transparent background)
-    // ---------------------------------------------------------------------
-    const VS = `
-        attribute vec2 aPosition;
-        varying vec2 vUv;
-        void main() { vUv = aPosition * 0.5 + 0.5; gl_Position = vec4(aPosition, 0.0, 1.0); }
-    `;
-    const FS = `
-        precision highp float;
-        varying vec2 vUv;
-        uniform vec2  uResolution;
-        uniform float uTime;
-        uniform float uWallTime;
-        uniform vec2  uMouse;
-        uniform float uAudio;
-        uniform vec4  uWeights;
-        uniform float uRippleTime;
-        uniform vec2  uRipplePos;
-        uniform float uBaseRadius;
-
-        vec4 permute(vec4 x) { return mod(((x * 34.0) + 1.0) * x, 289.0); }
-        vec4 taylorInvSqrt(vec4 r) { return 1.79284291400159 - 0.85373472095314 * r; }
-        float snoise(vec3 v) {
-            const vec2 C = vec2(1.0 / 6.0, 1.0 / 3.0);
-            const vec4 D = vec4(0.0, 0.5, 1.0, 2.0);
-            vec3 i  = floor(v + dot(v, C.yyy));
-            vec3 x0 = v - i + dot(i, C.xxx);
-            vec3 g = step(x0.yzx, x0.xyz);
-            vec3 l = 1.0 - g;
-            vec3 i1 = min(g.xyz, l.zxy);
-            vec3 i2 = max(g.xyz, l.zxy);
-            vec3 x1 = x0 - i1 + C.xxx;
-            vec3 x2 = x0 - i2 + C.yyy;
-            vec3 x3 = x0 - D.yyy;
-            i = mod(i, 289.0);
-            vec4 p = permute(permute(permute(
-                      i.z + vec4(0.0, i1.z, i2.z, 1.0))
-                    + i.y + vec4(0.0, i1.y, i2.y, 1.0))
-                    + i.x + vec4(0.0, i1.x, i2.x, 1.0));
-            float n_ = 1.0 / 7.0;
-            vec3 ns = n_ * D.wyz - D.xzx;
-            vec4 j = p - 49.0 * floor(p * ns.z * ns.z);
-            vec4 x_ = floor(j * ns.z);
-            vec4 y_ = floor(j - 7.0 * x_);
-            vec4 x = x_ * ns.x + ns.yyyy;
-            vec4 y = y_ * ns.x + ns.yyyy;
-            vec4 h = 1.0 - abs(x) - abs(y);
-            vec4 b0 = vec4(x.xy, y.xy);
-            vec4 b1 = vec4(x.zw, y.zw);
-            vec4 s0 = floor(b0) * 2.0 + 1.0;
-            vec4 s1 = floor(b1) * 2.0 + 1.0;
-            vec4 sh = -step(h, vec4(0.0));
-            vec4 a0 = b0.xzyw + s0.xzyw * sh.xxyy;
-            vec4 a1 = b1.xzyw + s1.xzyw * sh.zzww;
-            vec3 p0 = vec3(a0.xy, h.x);
-            vec3 p1 = vec3(a0.zw, h.y);
-            vec3 p2 = vec3(a1.xy, h.z);
-            vec3 p3 = vec3(a1.zw, h.w);
-            vec4 norm = taylorInvSqrt(vec4(dot(p0, p0), dot(p1, p1), dot(p2, p2), dot(p3, p3)));
-            p0 *= norm.x; p1 *= norm.y; p2 *= norm.z; p3 *= norm.w;
-            vec4 m = max(0.6 - vec4(dot(x0, x0), dot(x1, x1), dot(x2, x2), dot(x3, x3)), 0.0);
-            m = m * m;
-            return 42.0 * dot(m * m, vec4(dot(p0, x0), dot(p1, x1), dot(p2, x2), dot(p3, x3)));
-        }
-        float fbm(vec3 p) {
-            float val = 0.0, amp = 0.54, freq = 1.0;
-            for (int i = 0; i < 3; i++) {
-                val += amp * snoise(p * freq);
-                p = p.yzx * 1.12 + vec3(1.7, -2.3, 0.9);
-                freq *= 1.92; amp *= 0.48;
-            }
-            return val;
-        }
-        mat2 rot2(float a) { float s = sin(a), c = cos(a); return mat2(c, -s, s, c); }
-
-        void main() {
-            vec2 fragCoord = vUv * uResolution;
-            float minDim = min(uResolution.x, uResolution.y);
-            vec2 uv = (fragCoord - 0.5 * uResolution) / minDim;
-
-            float wListening = uWeights.y;
-            float wThinking  = uWeights.z;
-            float wSpeaking  = uWeights.w;
-
-            float idleBreath   = sin(uWallTime * 1.15) * 0.006;
-            float listenExpand = wListening * (0.008 + uAudio * 0.018);
-            float thinkPulse   = wThinking * (sin(uWallTime * 3.4) * 0.008);
-            float speakWave    = wSpeaking * (uAudio * 0.018 + sin(uWallTime * 6.0) * 0.004);
-            float radius = uBaseRadius + idleBreath + listenExpand + thinkPulse + speakWave;
-
-            float angle = atan(uv.y, uv.x);
-            float audioWobble = (wListening * uAudio * 0.006 + wSpeaking * uAudio * 0.008) * sin(angle * 3.0 + uWallTime * 4.5);
-            float r = length(uv) / (radius + audioWobble);
-
-            // Soft outer halo (additive glow, premultiplied alpha)
-            float outerDist = max(r - 1.0, 0.0);
-            float haloFalloff = exp(-outerDist * 9.0) * 0.30 + exp(-outerDist * 26.0) * 0.28;
-            vec2 dir = normalize(uv + vec2(1e-5));
-            vec3 haloColor = mix(vec3(0.55, 0.72, 1.0), vec3(0.68, 0.32, 0.92), smoothstep(-0.65, 0.65, dir.x - dir.y * 0.35));
-            float haloBoost = 1.0 + uAudio * 0.55 + wThinking * 0.35;
-            vec3 bg = haloColor * haloFalloff * haloBoost * smoothstep(1.45, 0.98, r);
-
-            float aa = 1.6 / (minDim * radius);
-            float sphereMask = 1.0 - smoothstep(1.0 - aa, 1.0 + aa, r);
-            if (sphereMask <= 0.001) {
-                float a = clamp(max(bg.r, max(bg.g, bg.b)), 0.0, 1.0);
-                gl_FragColor = vec4(bg, a);
-                return;
-            }
-
-            vec2 p = uv / max(radius + audioWobble, 0.001);
-            float r2 = dot(p, p);
-            float z = sqrt(max(1.0 - min(r2, 1.0), 0.0));
-            vec3 N = normalize(vec3(p, z));
-
-            float ripDist = length(p - uRipplePos);
-            float ripWave = sin(ripDist * 15.0 - uRippleTime * 8.5) * exp(-ripDist * 2.4) * exp(-uRippleTime * 2.1) * smoothstep(0.0, 0.08, uRippleTime);
-            float speakRipple = wSpeaking * uAudio * 0.075 * sin(length(p) * 11.0 - uWallTime * 7.5);
-            vec3 Ndist = normalize(N + vec3(p * (ripWave * 0.22 + speakRipple), 0.0));
-
-            vec3 P3 = Ndist;
-            P3.xz = rot2(-uMouse.x * 0.42) * P3.xz;
-            P3.yz = rot2(uMouse.y * 0.42) * P3.yz;
-
-            vec3 V = vec3(0.0, 0.0, 1.0);
-            vec3 refractP = P3 * (1.0 - 0.14 * (1.0 - N.z));
-
-            float t = uTime;
-            vec3 flowOffset = vec3(uMouse.x * 0.32, uMouse.y * 0.32, 0.0);
-            float vortexTwist = 0.55 + wThinking * 1.15 + uAudio * 0.45;
-            vec3 swirlP = refractP + flowOffset;
-            swirlP.xy = rot2(vortexTwist * (0.65 - length(swirlP.xy)) + sin(t * 0.35) * 0.22) * swirlP.xy;
-
-            vec3 q;
-            q.x = fbm(swirlP * 1.35 + vec3(0.0, t * 0.22, t * 0.14));
-            q.y = fbm(swirlP * 1.35 + vec3(4.2, -t * 0.19, 1.7));
-            q.z = fbm(swirlP * 1.35 + vec3(-2.6, 3.1, t * 0.21));
-
-            float warpStrength = 0.72 + wThinking * 0.35 + uAudio * 0.28 + abs(ripWave) * 0.3;
-            vec3 wCoord = swirlP * 1.45 + q * warpStrength;
-            float f1 = fbm(wCoord + vec3(t * 0.15, -t * 0.12, t * 0.1));
-            float f2 = fbm(wCoord * 1.45 - q * 0.55 + vec3(-t * 0.18, t * 0.14, 2.4));
-
-            vec3 colNearBlack = vec3(0.015, 0.012, 0.095);
-            vec3 colRoyalBlue = vec3(0.06,  0.07,  0.58);
-            vec3 colCobalt    = vec3(0.16,  0.24,  0.86);
-            vec3 colSkyCloud  = vec3(0.64,  0.77,  1.00);
-            vec3 colIcyWhite  = vec3(0.90,  0.94,  1.00);
-            vec3 colLavender  = vec3(0.66,  0.50,  0.98);
-            vec3 colViolet    = vec3(0.45,  0.14,  0.82);
-            vec3 colMagenta   = vec3(0.86,  0.26,  0.82);
-
-            vec2 drift = vec2(sin(t * 0.45) * 0.08, cos(t * 0.38) * 0.08);
-            vec2 pos = P3.xy + q.xy * 0.34 + drift;
-
-            float upperRightField = smoothstep(-0.48, 0.68, pos.x * 0.85 + pos.y * 0.72 + f1 * 0.58);
-            vec3 color = mix(colCobalt, colSkyCloud, upperRightField);
-            float brightCloud = smoothstep(0.18, 0.88, pos.x * 0.65 + pos.y * 0.52 + f1 * 0.78 - f2 * 0.25);
-            color = mix(color, colIcyWhite, brightCloud * 0.85);
-            float topLavender = smoothstep(-0.1, 0.75, pos.y * 0.85 - abs(pos.x) * 0.35 + f2 * 0.65);
-            color = mix(color, colLavender, topLavender * 0.38);
-
-            vec2 vortexCenter = vec2(-0.32, -0.14) + vec2(q.x, q.y) * 0.16;
-            float vortexDist = length((pos - vortexCenter) * vec2(1.08, 0.84));
-            float darkFold = smoothstep(0.74, 0.12, vortexDist + f1 * 0.26);
-            float deepCore = smoothstep(0.52, 0.04, vortexDist + f2 * 0.22);
-            color = mix(color, colRoyalBlue, darkFold * 0.94);
-            color = mix(color, colNearBlack, deepCore * 0.88);
-
-            vec2 innerPocket = vec2(-0.34, -0.02) + vec2(q.y, -q.x) * 0.12;
-            float innerGlow = exp(-dot(pos - innerPocket, pos - innerPocket) * 7.8) * (0.55 + 0.45 * f2);
-            color += mix(colViolet, colMagenta, 0.45) * innerGlow * 0.68;
-
-            vec2 pinkCenter = vec2(0.42, -0.44) + vec2(q.x, q.y) * 0.18;
-            float pinkDist = length((pos - pinkCenter) * vec2(0.88, 1.05));
-            float pinkPlume = smoothstep(0.82, 0.10, pinkDist - f2 * 0.30);
-            float hotPinkCore = smoothstep(0.46, 0.02, pinkDist - f1 * 0.24);
-            color = mix(color, colViolet, pinkPlume * 0.65);
-            color = mix(color, colMagenta, hotPinkCore * 0.78);
-
-            float midRightGlow = smoothstep(-0.15, 0.78, pos.x * 0.9 - pos.y * 0.25 + f2 * 0.42);
-            color = mix(color, mix(colLavender, colMagenta, 0.42), midRightGlow * 0.34);
-
-            if (wThinking > 0.005) {
-                float vein = 1.0 - abs(snoise(wCoord * 2.8 + vec3(0.0, t * 0.9, -t * 0.7)));
-                vein = pow(clamp(vein, 0.0, 1.0), 4.2);
-                vec3 shimmerCol = mix(vec3(0.32, 0.86, 1.0), vec3(0.78, 0.42, 1.0), 0.5 + 0.5 * sin(uWallTime * 2.8 + f1 * 4.0));
-                color += shimmerCol * vein * wThinking * 0.55;
-                color *= mix(1.0, 0.94, wThinking * deepCore);
-            }
-            if (wListening > 0.005) {
-                float listenGlow = (0.18 + uAudio * 0.85) * (0.45 + 0.55 * N.z);
-                color += vec3(0.28, 0.62, 1.0) * listenGlow * wListening * 0.28;
-            }
-            if (wSpeaking > 0.005) {
-                float waveBand = 0.5 + 0.5 * sin(length(p) * 9.0 - uWallTime * 8.0 + f1 * 2.2);
-                vec3 speakTint = mix(vec3(0.65, 0.75, 1.0), vec3(0.95, 0.45, 0.88), waveBand);
-                color += speakTint * (0.12 + uAudio * 0.52) * waveBand * wSpeaking * 0.38;
-            }
-            color += vec3(0.68, 0.82, 1.0) * max(ripWave, 0.0) * 0.42;
-
-            float ndotv = clamp(N.z, 0.0, 1.0);
-            float fresnelSoft  = pow(1.0 - ndotv, 2.25);
-            float fresnelSharp = pow(1.0 - ndotv, 4.4);
-            color *= 0.78 + 0.26 * pow(ndotv, 0.65);
-
-            vec2 lightTilt = uMouse * 0.25;
-            float leftEdgeMask = smoothstep(0.22, -0.82, N.x - lightTilt.x) * smoothstep(-0.92, 0.35, N.y + 0.28);
-            color += vec3(0.86, 0.93, 1.0) * (fresnelSharp * 1.15 + fresnelSoft * 0.42) * leftEdgeMask;
-            float topEdgeMask = smoothstep(-0.15, 0.88, N.y - lightTilt.y);
-            color += vec3(0.55, 0.78, 0.98) * fresnelSoft * 0.36 * topEdgeMask;
-            float brEdgeMask = smoothstep(-0.22, 0.78, N.x - N.y * 0.75 + lightTilt.x);
-            vec3 brRimCol = mix(vec3(0.68, 0.38, 0.98), vec3(0.96, 0.44, 0.86), 0.55);
-            color += brRimCol * (fresnelSoft * 0.62 + fresnelSharp * 0.45) * brEdgeMask;
-
-            vec3 L1 = normalize(vec3(-0.62 + lightTilt.x, 0.42 + lightTilt.y, 0.66));
-            float spec1 = pow(max(dot(Ndist, normalize(L1 + V)), 0.0), 26.0);
-            vec3 L2 = normalize(vec3(0.55 + lightTilt.x, 0.52 + lightTilt.y, 0.65));
-            float spec2 = pow(max(dot(Ndist, normalize(L2 + V)), 0.0), 18.0);
-            color += vec3(0.86, 0.93, 1.0) * spec1 * 0.20;
-            color += vec3(0.82, 0.88, 1.0) * spec2 * 0.16;
-            color += mix(vec3(0.55, 0.82, 1.0), vec3(0.88, 0.48, 0.98), 0.5 + 0.5 * N.x) * fresnelSharp * uAudio * 0.45;
-
-            color = color / (1.0 + color * 0.24);
-            color = pow(max(color, 0.0), vec3(0.96));
-
-            float haloA = clamp(max(bg.r, max(bg.g, bg.b)), 0.0, 1.0);
-            vec3 outCol = mix(bg, color, sphereMask);
-            float outA = mix(haloA, 1.0, sphereMask);
-            gl_FragColor = vec4(outCol, outA);
-        }
-    `;
-
-    // ---------------------------------------------------------------------
-    // WebGL setup (on failure the original emoji button stays as-is)
-    // ---------------------------------------------------------------------
-    const canvas = document.createElement('canvas');
-    canvas.className = 'ai-orb-canvas';
-    canvas.setAttribute('aria-hidden', 'true');
-
-    let gl = null, prog = null, U = {};
-    function compile(type, src) {
-        const s = gl.createShader(type);
-        gl.shaderSource(s, src);
-        gl.compileShader(s);
-        if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s));
-        return s;
-    }
-    try {
-        gl = canvas.getContext('webgl', { alpha: true, premultipliedAlpha: true, antialias: true, depth: false })
-          || canvas.getContext('experimental-webgl', { alpha: true, premultipliedAlpha: true });
-        if (!gl) return;
-        prog = gl.createProgram();
-        gl.attachShader(prog, compile(gl.VERTEX_SHADER, VS));
-        gl.attachShader(prog, compile(gl.FRAGMENT_SHADER, FS));
-        gl.linkProgram(prog);
-        if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(prog));
-        gl.useProgram(prog);
-        const buf = gl.createBuffer();
-        gl.bindBuffer(gl.ARRAY_BUFFER, buf);
-        gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, -1, 1, 1, -1, 1, 1]), gl.STATIC_DRAW);
-        const loc = gl.getAttribLocation(prog, 'aPosition');
-        gl.enableVertexAttribArray(loc);
-        gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
-        ['uResolution', 'uTime', 'uWallTime', 'uMouse', 'uAudio', 'uWeights', 'uRippleTime', 'uRipplePos', 'uBaseRadius']
-            .forEach((n) => { U[n] = gl.getUniformLocation(prog, n); });
-        gl.clearColor(0, 0, 0, 0);
-    } catch (err) {
-        console.warn('AI orb unavailable, keeping emoji button:', err);
-        return;
-    }
-
-    fab.classList.add('has-orb');
-    fab.appendChild(canvas);
-
-    // Mirror the orb into the chat header icon (replaces the old emoji logo)
-    const headerIcon = document.querySelector('#cabbiePanel .cabbie-header-title .icon');
-    let mini = null, miniCtx = null;
-    if (headerIcon) {
-        mini = document.createElement('canvas');
-        mini.className = 'ai-orb-mini';
-        mini.setAttribute('aria-hidden', 'true');
-        miniCtx = mini.getContext('2d');
-        if (miniCtx) { headerIcon.classList.add('has-orb'); headerIcon.appendChild(mini); }
-        else mini = null;
-    }
-
-    // ---------------------------------------------------------------------
-    // State: idle (closed) · listening (panel open) · thinking (awaiting
-    // reply) · speaking (briefly after a reply arrives)
-    // ---------------------------------------------------------------------
-    const STATE_INDEX = { idle: 0, listening: 1, thinking: 2, speaking: 3 };
-    const orb = {
-        state: 'idle', weights: [1, 0, 0, 0],
-        mouseTarget: { x: 0, y: 0 }, mouse: { x: 0, y: 0 },
-        audio: 0, fluidTime: 0, rippleTime: 10, ripplePos: { x: 0, y: 0 },
-        speakUntil: 0
-    };
-
-    const panel = document.getElementById('cabbiePanel');
-    const messages = document.getElementById('cabbieMessages');
-
-    function computeState(now) {
-        if (messages && messages.querySelector('.cabbie-typing')) return 'thinking';
-        if (now < orb.speakUntil) return 'speaking';
-        if (panel && panel.classList.contains('open')) return 'listening';
-        return 'idle';
-    }
-
-    if (messages && 'MutationObserver' in window) {
-        new MutationObserver((records) => {
-            for (const rec of records) {
-                for (const node of rec.addedNodes) {
-                    if (node.nodeType === 1 && node.classList.contains('cabbie-msg') && node.classList.contains('bot')) {
-                        orb.speakUntil = performance.now() * 0.001 + 2.6;
-                    }
-                }
-            }
-        }).observe(messages, { childList: true });
-    }
-
-    fab.addEventListener('pointerdown', (e) => {
-        const rect = fab.getBoundingClientRect();
-        const r = rect.width * 0.5 || 1;
-        orb.rippleTime = 0;
-        orb.ripplePos = {
-            x: Math.max(-0.85, Math.min(0.85, (e.clientX - rect.left - r) / r)),
-            y: Math.max(-0.85, Math.min(0.85, -(e.clientY - rect.top - r) / r))
-        };
-    });
-
-    // Subtle parallax tilt toward the pointer
-    window.addEventListener('pointermove', (e) => {
-        const rect = fab.getBoundingClientRect();
-        if (!rect.width) return;
-        const cx = rect.left + rect.width / 2, cy = rect.top + rect.height / 2;
-        const reach = 260;
-        orb.mouseTarget.x = Math.max(-1, Math.min(1, (e.clientX - cx) / reach)) * 0.7;
-        orb.mouseTarget.y = Math.max(-1, Math.min(1, -(e.clientY - cy) / reach)) * 0.7;
-    }, { passive: true });
-    document.addEventListener('pointerleave', () => { orb.mouseTarget.x = 0; orb.mouseTarget.y = 0; });
-
-    function simulatedAudio(state, t) {
-        if (state === 'listening') {
-            const phrase = Math.max(0, Math.sin(t * 1.45) * 0.55 + 0.45);
-            const syl = 0.5 + 0.28 * Math.sin(t * 5.8) + 0.16 * Math.sin(t * 9.3 + 1.1) + 0.12 * Math.cos(t * 13.1);
-            return Math.max(0.04, Math.min(0.6, phrase * syl * 0.55));
-        }
-        if (state === 'speaking') {
-            const cadence = 0.55 + 0.45 * Math.sin(t * 2.6 + Math.sin(t * 0.9));
-            const formant = 0.52 + 0.26 * Math.sin(t * 7.2) + 0.22 * Math.sin(t * 11.4 + 0.6);
-            return Math.max(0.1, Math.min(0.95, cadence * formant * 0.92));
-        }
-        return 0;
-    }
-
-    function resize() {
-        const dpr = Math.min(window.devicePixelRatio || 1, 2);
-        const w = Math.max(1, Math.round(canvas.clientWidth * dpr));
-        const h = Math.max(1, Math.round(canvas.clientHeight * dpr));
-        if (canvas.width !== w || canvas.height !== h) {
-            canvas.width = w; canvas.height = h;
-            gl.viewport(0, 0, w, h);
-        }
-    }
-
-    const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)');
-    let last = 0;
-
-    function frame(ts) {
-        requestAnimationFrame(frame);
-        // Skip work while the tab is hidden or the button is hidden
-        if (document.hidden || !fab.getClientRects().length) { last = 0; return; }
-
-        const now = ts * 0.001;
-        const dt = last ? Math.min(0.05, now - last) : 0.016;
-        last = now;
-        const slow = reduceMotion && reduceMotion.matches ? 0.25 : 1;
-
-        orb.state = computeState(now);
-        const target = STATE_INDEX[orb.state];
-        const blend = 1 - Math.exp(-dt * 4.2);
-        for (let i = 0; i < 4; i++) orb.weights[i] += ((i === target ? 1 : 0) - orb.weights[i]) * blend;
-
-        const ml = 1 - Math.exp(-dt * 6.5);
-        orb.mouse.x += (orb.mouseTarget.x - orb.mouse.x) * ml;
-        orb.mouse.y += (orb.mouseTarget.y - orb.mouse.y) * ml;
-
-        const raw = simulatedAudio(orb.state, now) * slow;
-        const al = raw > orb.audio ? 1 - Math.exp(-dt * 16) : 1 - Math.exp(-dt * 7.5);
-        orb.audio += (raw - orb.audio) * al;
-
-        const w = orb.weights;
-        const speed = w[0] * 0.42 + w[1] * (0.58 + orb.audio * 0.65) + w[2] * 1.48 + w[3] * (0.85 + orb.audio * 0.85);
-        orb.fluidTime += dt * speed * slow;
-        if (orb.rippleTime < 8) orb.rippleTime += dt;
-
-        resize();
-        // Orb fills the button; canvas extends 12px past each edge for the halo
-        const baseRadius = (fab.offsetWidth * 0.5) / (canvas.clientWidth || fab.offsetWidth + 24);
-
-        gl.clear(gl.COLOR_BUFFER_BIT);
-        gl.uniform2f(U.uResolution, canvas.width, canvas.height);
-        gl.uniform1f(U.uTime, orb.fluidTime);
-        gl.uniform1f(U.uWallTime, now * slow);
-        gl.uniform2f(U.uMouse, orb.mouse.x, orb.mouse.y);
-        gl.uniform1f(U.uAudio, orb.audio);
-        gl.uniform4f(U.uWeights, w[0], w[1], w[2], w[3]);
-        gl.uniform1f(U.uRippleTime, orb.rippleTime);
-        gl.uniform2f(U.uRipplePos, orb.ripplePos.x, orb.ripplePos.y);
-        gl.uniform1f(U.uBaseRadius, baseRadius * 0.97);
-        gl.drawArrays(gl.TRIANGLES, 0, 6);
-
-        if (mini && panel && panel.classList.contains('open')) {
-            const mw = Math.max(1, Math.round(mini.clientWidth * Math.min(window.devicePixelRatio || 1, 2)));
-            if (mini.width !== mw) { mini.width = mw; mini.height = mw; }
-            // Crop the orb plus a little halo from the button canvas
-            const scale = canvas.width / (canvas.clientWidth || 1);
-            const src = (fab.offsetWidth + 10) * scale;
-            const sx = (canvas.width - src) / 2, sy = (canvas.height - src) / 2;
-            miniCtx.clearRect(0, 0, mw, mw);
-            miniCtx.drawImage(canvas, sx, sy, src, src, 0, 0, mw, mw);
-        }
-    }
-
-    canvas.addEventListener('webglcontextlost', (e) => {
-        e.preventDefault();
-        fab.classList.remove('has-orb');
-        canvas.remove();
-    });
-
-    requestAnimationFrame(frame);
-})();
 </script>
 </body>
 </html>
