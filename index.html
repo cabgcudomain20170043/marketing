@@ -2666,11 +2666,22 @@
         .ve-foot .btn-action { background: var(--ve-accent, var(--accent-blue)); }
         .ve-more { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-top: 8px; }
 
-        /* Load-in: the logo on the app's background, then a quick fade */
-        #loadin { position: fixed; inset: 0; z-index: 1000000; display: none; place-items: center; background: #0a0a0f; transition: opacity .25s ease; }
+        /* Load-in: the logo with a ring of light in the person's color, which then lifts away as the app settles in */
+        #loadin { --c: var(--accent-blue); position: fixed; inset: 0; z-index: 1000000; display: none; place-items: center; background: #0a0a0f; transition: opacity .4s ease; }
         #loadin.on { display: grid; }
         #loadin.out { opacity: 0; pointer-events: none; }
-        #loadin img { width: 88px; height: 88px; border-radius: 50%; object-fit: cover; animation: liFade .3s ease both; }
+        .li-logo { position: relative; width: 112px; height: 112px; transition: transform .4s cubic-bezier(.5,0,.2,1); animation: liIn .7s cubic-bezier(.16,1,.3,1) both; }
+        #loadin.out .li-logo { transform: scale(1.35); }
+        .li-logo::before { content: ''; position: absolute; inset: -90px; border-radius: 50%; background: radial-gradient(circle, color-mix(in srgb, var(--c) 45%, transparent), transparent 65%); animation: liGlow 2.4s ease-in-out infinite alternate; }
+        .li-logo img { position: absolute; inset: 9px; width: 94px; height: 94px; border-radius: 50%; object-fit: cover; }
+        .li-logo svg { position: absolute; inset: 0; width: 100%; height: 100%; fill: none; stroke: color-mix(in srgb, var(--c) 55%, #fff); stroke-width: 2; stroke-linecap: round; transform: rotate(-90deg); filter: drop-shadow(0 0 6px var(--c)); }
+        .li-logo circle { stroke-dasharray: 100; animation: liRing .9s .1s cubic-bezier(.6,0,.2,1) both, liPulse 1.2s 1s ease-in-out infinite alternate; }
+        @keyframes liIn { from { opacity: 0; transform: scale(.86); } }
+        @keyframes liGlow { from { opacity: .55; transform: scale(.92); } }
+        @keyframes liRing { from { stroke-dashoffset: 100; } to { stroke-dashoffset: 0; } }
+        @keyframes liPulse { to { opacity: .45; } }
+        body.settle .app-view.active { animation: liSettle .5s cubic-bezier(.16,1,.3,1); }
+        @keyframes liSettle { from { opacity: 0; transform: translateY(14px) scale(.985); } }
         @keyframes liFade { from { opacity: 0; } }
         /* Stage lights behind an event that has no cover image */
         .li-beam { position: absolute; bottom: -12%; left: 50%; width: max(210px, 30vw); height: 130%; transform: translateX(-50%) rotate(var(--b)); transform-origin: 50% 100%; clip-path: polygon(47% 100%, 53% 100%, 100% 0, 0 0); opacity: .5; }
@@ -2696,7 +2707,7 @@
         }
         .nav-tab.tv-hidden { display: none !important; }
         @media (prefers-reduced-motion: reduce) {
-            #loadin, #loadin * { animation: none !important; transition: none !important; }
+            #loadin, #loadin *, .li-logo::before, body.settle .app-view.active { animation: none !important; transition: none !important; }
         }
 
         /* ================= STAGE THEME =================
@@ -2998,7 +3009,9 @@
         var exp = JSON.parse(atob(s.token.split('.')[0].replace(/-/g, '+').replace(/_/g, '/'))).exp;
         if (!exp || exp < Date.now() / 1000) return;
         var el = document.getElementById('loadin');
-        el.innerHTML = '<img src="./icon-192.png" alt="">';
+        el.innerHTML = '<div class="li-logo"><img src="./icon-192.png" alt=""><svg viewBox="0 0 112 112"><circle cx="56" cy="56" r="54" pathLength="100"/></svg></div>';
+        var color = localStorage.getItem('cab_accent');
+        if (/^#[0-9a-f]{6}$/i.test(color || '')) el.style.setProperty('--c', color);
         el.className = 'on';
         // Never trap anyone behind it if loading stalls.
         setTimeout(function () { el.className = ''; }, 15000);
@@ -13638,6 +13651,7 @@
         if (!currentUserEmail) return;
         const v = tvView(tvEmail()), root = document.documentElement.style, [c, hover] = TV_ACCENTS[v.accent];
         root.setProperty('--accent', c); root.setProperty('--accent-blue', c);
+        if (!_tvPreview) try { localStorage.setItem('cab_accent', c); } catch (e) {} // the next opening uses it
         root.setProperty('--accent-blue-hover', hover); root.setProperty('--gradient-accent', c);
         Object.keys(TV_TABS).forEach(t => document.getElementById('tab-' + t)?.classList.toggle('tv-hidden', v.hide.includes(t)));
     }
@@ -14121,17 +14135,25 @@
     // Signed-in visitors see it only while their data is loading, so it adds no wait.
     // See #loadin near the top of <body>.
     const tvCalm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+    function tvSettle() {
+        document.body.classList.add('settle');
+        setTimeout(() => document.body.classList.remove('settle'), 550);
+    }
     function tvHideLoadIn() {
         const el = document.getElementById('loadin');
         if (!el.classList.contains('on')) return;
+        // The sign-in form is still fading underneath; drop it so it can't show through.
+        if (isAuthenticated) document.getElementById('login-overlay').style.display = 'none';
         el.classList.add('out');
-        setTimeout(() => { el.className = ''; }, 250);
+        tvSettle();
+        setTimeout(() => { el.className = ''; }, tvCalm() ? 0 : 400);
     }
-    // After signing in, the form simply fades away to show the app.
+    // After signing in, the form fades away as the app settles in.
     function tvWelcome() {
         const login = document.getElementById('login-overlay');
         login.style.transition = tvCalm() ? 'none' : 'opacity .25s ease';
         login.style.opacity = '0';
+        tvSettle();
         setTimeout(() => { login.style.display = 'none'; login.style.transition = ''; }, 250);
     }
 </script>
