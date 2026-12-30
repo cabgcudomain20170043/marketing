@@ -104,8 +104,8 @@
         }
 
         input, textarea, [contenteditable] {
-            -webkit-user-select: auto;
-            user-select: auto;
+            -webkit-user-select: text;
+            user-select: text;
         }
 
         #bg-container {
@@ -986,7 +986,7 @@
         .cl-assign-avatar { width: 24px; height: 24px; min-width: 24px; min-height: 24px; border-radius: 50%; background: linear-gradient(180deg, #8e8e93, #636366); color: white; font-size: 0.58rem; font-weight: 700; display: flex; align-items: center; justify-content: center; flex: 0 0 24px; box-sizing: border-box; line-height: 1; overflow: hidden; position: relative; }
         .cl-assign-avatar img { width: 100%; height: 100%; object-fit: cover; position: absolute; top: 0; left: 0; }
         .cl-assign-more { margin-left: 5px; font-size: 0.7rem; font-weight: 600; color: rgba(255,255,255,0.95); white-space: nowrap; flex-shrink: 0; }
-        .cl-assign-picker { position: fixed; z-index: 10001; background: var(--card-bg, #1c1c1e); border: 1px solid rgba(255,255,255,0.12); border-radius: 14px; box-shadow: 0 12px 40px rgba(0,0,0,0.55); padding: 6px; width: 220px; animation: clPickerIn 0.15s ease-out; }
+        .cl-assign-picker { position: fixed; z-index: 10001; background: var(--solid-bg); border: 1px solid rgba(255,255,255,0.12); border-radius: 14px; box-shadow: 0 12px 40px rgba(0,0,0,0.55); padding: 6px; width: 220px; animation: clPickerIn 0.15s ease-out; }
         @keyframes clPickerIn { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: translateY(0); } }
         .cl-assign-picker-title { font-size: 0.7rem; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; padding: 6px 10px 4px; }
         .cl-assign-option { display: flex; align-items: center; gap: 10px; width: 100%; padding: 10px; border: none; background: none; color: #e0e0e0; font-size: 0.9rem; cursor: pointer; border-radius: 10px; transition: background 0.15s; text-align: left; }
@@ -1735,7 +1735,7 @@
         /* @mention autocomplete dropdown */
         .mention-dropdown {
             position: fixed;
-            background: var(--card-bg, #1c1c1e);
+            background: var(--solid-bg);
             border: 1px solid rgba(255,255,255,0.15);
             border-radius: 10px;
             box-shadow: 0 8px 24px rgba(0,0,0,0.5);
@@ -1772,7 +1772,7 @@
 
         /* ── Custom Mobile Date Picker ───────────────────────────────────────── */
         #customDatePickerOverlay {
-            display: none; position: fixed; inset: 0; z-index: 9999;
+            display: none; position: fixed; inset: 0; z-index: 10002; /* above the card page (10000) */
             background: rgba(0,0,0,0.6); backdrop-filter: blur(4px);
             -webkit-backdrop-filter: blur(4px);
             align-items: flex-end; justify-content: center;
@@ -2808,6 +2808,31 @@
         .add-task-btn { min-height: 48px; border: 1px dashed rgba(255,255,255,.16); border-radius: 22px; color: var(--text-muted); text-align: center; font: 500 14px var(--font-stack); }
         .add-col-btn { min-height: 64px; }
 
+        /* Computers: a denser board, so more lists and cards fit at once */
+        @media (min-width: 901px) {
+            #view-board.board-container { gap: 14px; padding-top: 18px; }
+            #view-board .kanban-column { width: 272px; min-width: 272px; }
+            #view-board .column-header { padding: 2px 4px 10px; align-items: center; }
+            #view-board .column-header h1 { font-size: 17px; letter-spacing: -.015em; }
+            #view-board .lane-own { min-height: 20px; margin-top: 4px; gap: 6px; font-size: 12px; }
+            #view-board .lane-side { gap: 6px; font-size: 12px; }
+            #view-board .lane-side .ic { width: 30px; height: 30px; }
+            #view-board .column-body { gap: 8px; }
+            #view-board .task-card { padding: 11px 12px; border-radius: 14px; font-size: 13px; }
+            #view-board .card-cover { height: 92px; margin-bottom: 10px; border-radius: 9px; }
+            #view-board .c-row { gap: 9px; }
+            #view-board .card-title { font-size: 13.5px; line-height: 1.35; }
+            #view-board .complete-btn { width: 18px; height: 18px; min-width: 18px; font-size: 10px; }
+            #view-board .complete-btn::before { inset: -9px; }
+            #view-board .c-meta { margin-top: 4px; gap: 4px 9px; font-size: 12px; }
+            #view-board .c-meta .ti { width: 12px; height: 12px; }
+            #view-board .c-tags { margin-top: 6px; gap: 4px; }
+            #view-board .c-tags .label-tag { padding: 1px 7px; font-size: 11px; }
+            #view-board .c-avs .avatar { width: 22px; height: 22px; font-size: 8.5px; }
+            #view-board .add-task-btn { min-height: 36px; border-radius: 14px; font-size: 13px; }
+            #view-board .add-col-btn { width: 200px; min-width: 200px; min-height: 44px; border-radius: 14px; font-size: 13px; }
+        }
+
         /* Calendar */
         .calendar-wrapper { background: none; border: 0; box-shadow: none; padding: 0; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
         .cal-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
@@ -2970,6 +2995,7 @@
             .column-body { padding: 0 20px calc(118px + env(safe-area-inset-bottom)); }
             #view-board .add-col-btn { display: none; }
             .calendar-wrapper { margin: 0; overflow: visible; }
+            #taskModal .cl-section-title-group .task-section-heading { justify-content: flex-start; }
             .page-head { margin-top: 0; }
             /* Sheets */
             .modal-content { min-height: 0; border-radius: 32px 32px 0 0; padding: 26px 20px calc(26px + env(safe-area-inset-bottom)); }
@@ -10852,7 +10878,7 @@
                 if (assignees.length > 0) {
                     const visibleAssignees = assignees.slice(0, 3);
                     const hiddenCount = Math.max(0, assignees.length - visibleAssignees.length);
-                    const avatars = visibleAssignees.map((u, i) => `<span class="cl-assign-avatar" style="margin-left:${i > 0 ? '-6px' : '0'};border:2px solid var(--card-bg,#1c1c1e);position:relative;z-index:${visibleAssignees.length - i};" title="${u}">${getAvatarContent(u)}</span>`).join('');
+                    const avatars = visibleAssignees.map((u, i) => `<span class="cl-assign-avatar" style="margin-left:${i > 0 ? '-6px' : '0'};border:2px solid var(--solid-bg);position:relative;z-index:${visibleAssignees.length - i};" title="${u}">${getAvatarContent(u)}</span>`).join('');
                     const moreBadge = hiddenCount > 0 ? `<span class="cl-assign-more">+${hiddenCount}</span>` : '';
                     assignHtml = `<button type="button" data-action="show-checklist-assign-picker" data-arg="${item.id}" class="cl-assign-btn assigned" title="${assignees.join(', ')}">${avatars}${moreBadge}</button>`;
                 } else {
@@ -10899,7 +10925,7 @@
 
             // Create floating clone for visual feedback
             _clDragClone = row.cloneNode(true);
-            _clDragClone.style.cssText = `position:fixed; left:${row.getBoundingClientRect().left}px; top:${row.getBoundingClientRect().top}px; width:${row.offsetWidth}px; opacity:0.85; z-index:10002; pointer-events:none; border-radius:8px; background:var(--card-bg,#1c1c1e); border:1px solid rgba(139, 92, 246,0.4); box-shadow:0 8px 24px rgba(0,0,0,0.4); transition:none;`;
+            _clDragClone.style.cssText = `position:fixed; left:${row.getBoundingClientRect().left}px; top:${row.getBoundingClientRect().top}px; width:${row.offsetWidth}px; opacity:0.85; z-index:10002; pointer-events:none; border-radius:8px; background:var(--solid-bg); border:1px solid rgba(139, 92, 246,0.4); box-shadow:0 8px 24px rgba(0,0,0,0.4); transition:none;`;
             document.body.appendChild(_clDragClone);
 
             const onMove = (ev) => {
@@ -13985,6 +14011,8 @@
         if (_tvPreview && e.target.closest('#view-today .complete-btn')) { e.stopPropagation(); showToast('Exit the preview to check things off'); return; }
         const act = e.target.closest('#taskModal [data-action]')?.dataset.action;
         if (act === 'show-checklist-input') tvSection('checklist');
+        // Phones hide the native date field, so "Dates" in the menu opens the picker instead.
+        if (e.target.closest('[data-target="taskDueDateNative"]') && isCabbieMobileViewport()) openCustomDatePicker();
         if (act === 'prompt-attach-link' || e.target.closest('[data-target="driveUploadInput"]')) tvSection('files');
         if (e.target.closest('#searchResults [data-action="open-task-modal"]') && !e.target.closest('.complete-btn')) tvSearch(false);
         const el = e.target.closest('[data-tv]');
