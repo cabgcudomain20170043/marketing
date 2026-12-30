@@ -4647,6 +4647,12 @@
         const worker = async () => { while (next < total) await uploadOne(files[next++]); };
         await Promise.all(Array.from({ length: Math.min(3, total) }, worker));
 
+        if (done > 0) {
+            // The card may have been closed during the upload; then use the saved one.
+            const target = task === currentEditingTask ? task : appData.tasks.find(t => t.id === task.id);
+            if (target && processAutomations(target, 'attachment_added')) saveData();
+        }
+
         if (failed === 0) showToast(total === 1 ? 'File uploaded successfully!' : `${total} files uploaded to Google Drive!`);
         else if (done === 0) showToast(total === 1 ? 'Upload failed. Please try again.' : `All ${total} uploads failed. Please try again.`);
         else showToast(`${done} of ${total} files uploaded — ${failed} failed.`);
@@ -4684,8 +4690,10 @@
         if (taskId) {
             const taskIndex = appData.tasks.findIndex(t => t.id === taskId);
             if (taskIndex > -1) {
+                const prev = { ...appData.tasks[taskIndex] };
                 appData.tasks[taskIndex].attachments = currentEditingTask.attachments;
                 appData.tasks[taskIndex].coverImage = currentEditingTask.coverImage || '';
+                processAutomations(appData.tasks[taskIndex], 'task_saved', { prev });
                 saveData();
             }
         }
@@ -5572,6 +5580,7 @@
                 console.error("Supabase sync error (pre-save load failed, not saving):", loadErr);
                 return { error: loadErr || new Error('Could not load current data before saving') };
             }
+            _stampTouchedCards();
             _rebaseOnRemote(remote);
             const payload = _clone(appData);
             const { error } = await _supabase.rpc('save_app_state', { payload });
@@ -6394,7 +6403,9 @@
         if (!targetCol) return;
         selectedCards.forEach(id => {
             const t = appData.tasks.find(t => t.id === id);
-            if (t) t.columnId = targetCol;
+            if (!t || t.columnId === targetCol) return;
+            t.columnId = targetCol;
+            processAutomations(t, 'card_moved', { newColId: targetCol });
         });
         saveData(); clearBulkSelection(); renderBoard(); showToast('Cards moved!');
     }
@@ -7712,6 +7723,7 @@
         // on the new card, the same as a card created by hand.
         processAutomations(newTask, 'card_created');
         processAutomations(newTask, 'task_saved');
+        if (attachments.length) processAutomations(newTask, 'attachment_added');
         appData.tasks.push(newTask);
         return true;
     }
@@ -8076,6 +8088,7 @@
             for (const [taskId, pending] of pendingByTaskId) {
                 const taskIdx = appData.tasks.findIndex(t => t.id === taskId);
                 if (taskIdx === -1) { console.warn('syncMondayAttachments: task vanished from appData', taskId); continue; }
+                const hadFiles = new Set((appData.tasks[taskIdx].attachments || []).map(a => a.id));
                 // Monday returned no files at all for this card (blank or failed mirror column):
                 // leave its attachments alone rather than wiping everything already synced.
                 if (pending.assetIds.length === 0) {
@@ -8112,16 +8125,20 @@
                 // Update revision round label and fire automations
                 if (pending.revisionRound) {
                     if (!appData.tasks[taskIdx].labels) appData.tasks[taskIdx].labels = [];
-                    appData.tasks[taskIdx].labels = appData.tasks[taskIdx].labels.filter(l => !l.text.startsWith(REVISION_PREFIX));
+                    const oldLabels = appData.tasks[taskIdx].labels;
+                    appData.tasks[taskIdx].labels = oldLabels.filter(l => !l.text.startsWith(REVISION_PREFIX));
                     const newLabel = {
                         text: `${REVISION_PREFIX} ${pending.revisionRound}`,
                         color: getRevisionLabelColor(pending.revisionRound)
                     };
                     appData.tasks[taskIdx].labels.push(newLabel);
-                    processAutomations(appData.tasks[taskIdx], 'label_added', { labelText: newLabel.text });
+                    // Only when the round changed, not each time the same one is synced again
+                    if (!oldLabels.some(l => l.text === newLabel.text)) processAutomations(appData.tasks[taskIdx], 'label_added', { labelText: newLabel.text });
                     console.log(`🏷️ "${pending.title}" — label set: ${newLabel.text}`);
 
                 }
+
+                if ((appData.tasks[taskIdx].attachments || []).some(a => !hadFiles.has(a.id))) processAutomations(appData.tasks[taskIdx], 'attachment_added');
 
                 // If this card is currently open in the modal, sync the live editing state too
                 if (typeof currentEditingTask !== 'undefined' && currentEditingTask?.id === taskId) {
@@ -8572,13 +8589,16 @@
             if (!action.title) return { ok: false, msg: 'Missing title.' };
             let col = columns.find(c => (c.title || '').toLowerCase() === String(action.list || '').toLowerCase()) || columns[0];
             if (!col) return { ok: false, msg: 'No list available to add the card to.' };
-            appData.tasks.push({
+            const created = {
                 id: generateId(), boardId: board.id, columnId: col.id,
                 title: action.title, description: '', text: '', dueDate: action.dueDate || '',
                 postingSchedule: { story: [], photo: [], reel: [] },
                 checklist: [], attachments: [], customFields: [], members: [], labels: [], comments: [],
                 coverImage: '', eventLocation: '', priority: '', completed: false
-            });
+            };
+            appData.tasks.push(created);
+            processAutomations(created, 'card_created');
+            processAutomations(created, 'task_saved');
             return { ok: true, msg: `Created card "${action.title}" in ${col.title}.` };
         }
 
@@ -8592,12 +8612,14 @@
                 const color = CABBIE_LABEL_COLORS.includes(action.color) ? action.color : 'blue';
                 if (!task.labels.some(l => (l.text || '').toLowerCase() === action.label.toLowerCase())) {
                     task.labels.push({ text: action.label, color });
+                    processAutomations(task, 'label_added', { labelText: action.label });
                 }
                 return { ok: true, msg: `Added label "${action.label}" to "${task.title}".` };
             }
             case 'remove_label': {
-                if (!task.labels) task.labels = [];
-                task.labels = task.labels.filter(l => (l.text || '').toLowerCase() !== String(action.label || '').toLowerCase());
+                const labelCount = (task.labels || []).length;
+                task.labels = (task.labels || []).filter(l => (l.text || '').toLowerCase() !== String(action.label || '').toLowerCase());
+                if (task.labels.length < labelCount) processAutomations(task, 'label_removed', { labelText: action.label });
                 return { ok: true, msg: `Removed label "${action.label}" from "${task.title}".` };
             }
             case 'set_due_date': {
@@ -8618,11 +8640,16 @@
             case 'move_task': {
                 const col = columns.find(c => (c.title || '').toLowerCase() === String(action.list || '').toLowerCase());
                 if (!col) return { ok: false, msg: `Couldn't find a list called "${action.list}".` };
-                task.columnId = col.id;
+                if (task.columnId !== col.id) {
+                    task.columnId = col.id;
+                    processAutomations(task, 'card_moved', { newColId: col.id });
+                }
                 return { ok: true, msg: `Moved "${task.title}" to ${col.title}.` };
             }
             case 'set_completed': {
+                const wasCompleted = task.completed;
                 task.completed = !!action.completed;
+                if (task.completed && !wasCompleted) processAutomations(task, 'card_completed');
                 return { ok: true, msg: `Marked "${task.title}" as ${task.completed ? 'complete' : 'incomplete'}.` };
             }
             case 'add_comment': {
@@ -10323,6 +10350,7 @@
             if (!currentEditingTask.members.includes(selectedName)) {
                 const existingMembers = [...currentEditingTask.members];
                 currentEditingTask.members.push(selectedName);
+                processAutomations(currentEditingTask, 'member_assigned', { memberName: selectedName });
                 renderMembers();
                 scheduleAutoSave();
                 const assignTaskId = currentEditingTask.id || document.getElementById('taskModalTaskId').value;
@@ -10372,6 +10400,7 @@
     function removeLabel(text) {
         if(currentEditingTask.labels) { 
             currentEditingTask.labels = currentEditingTask.labels.filter(l => l.text !== text); 
+            processAutomations(currentEditingTask, 'label_removed', { labelText: text });
             renderLabels(); 
             scheduleAutoSave();
         }
@@ -10575,6 +10604,7 @@
             id: generateId(), name: name.trim(), url: finalUrl, size: 'Link', isLink: true,
             date: new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric' }).format(new Date())
         });
+        processAutomations(currentEditingTask, 'attachment_added');
         renderAttachments(); autoSaveAttachments(); showToast('Link attached!');
     }
 
@@ -11106,6 +11136,7 @@
             if (!currentEditingTask.members) currentEditingTask.members = [];
             if (!currentEditingTask.members.includes(userName)) {
                 currentEditingTask.members.push(userName);
+                processAutomations(currentEditingTask, 'member_assigned', { memberName: userName });
                 renderMembers();
             }
             // Notify the newly assigned user
@@ -11491,6 +11522,7 @@
         currentEditingTask.comments.push({ id: generateId(), user: userName, text, time: timeStr });
         input.value = '';
         const taskId = document.getElementById('taskModalTaskId').value;
+        _touchCard(taskId);
         if (taskId) {
             const idx = appData.tasks.findIndex(t => t.id === taskId);
             if (idx > -1) { appData.tasks[idx].comments = currentEditingTask.comments; saveData(); }
@@ -11512,7 +11544,12 @@
             if (taskId) { gw('deleteComment', { cardId: taskId, commentId: id }).catch(() => {}); }
             if (taskId) {
                 const idx = appData.tasks.findIndex(t => t.id === taskId);
-                if (idx > -1) { appData.tasks[idx].comments = currentEditingTask.comments; saveData(); }
+                if (idx > -1) {
+                    const prev = { ...appData.tasks[idx] };
+                    appData.tasks[idx].comments = currentEditingTask.comments;
+                    processAutomations(appData.tasks[idx], 'task_saved', { prev });
+                    saveData();
+                }
             }
             logUserActivity('comment_delete', '', taskId || null, currentEditingTask.title || 'Untitled');
             renderComments();
@@ -11903,7 +11940,7 @@
                 const task = appData.tasks[taskIndex];
                 const oldColId = task.columnId;
                 
-                appData.tasks[taskIndex] = { ...task, columnId: colId, title, description: desc, text: desc, dueDate, eventLocation, priority, postingSchedule: postingObj, customFields: currentEditingTask.customFields || [], attachments: currentEditingTask.attachments || [], coverImage: currentEditingTask.coverImage || '', checklist: currentEditingTask.checklist || [], members: currentEditingTask.members || [], labels: currentEditingTask.labels || [], comments: (currentEditingTask.comments == null ? null : currentEditingTask.comments) };
+                const updated = appData.tasks[taskIndex] = { ...task, columnId: colId, title, description: desc, text: desc, dueDate, eventLocation, priority, postingSchedule: postingObj, customFields: currentEditingTask.customFields || [], attachments: currentEditingTask.attachments || [], coverImage: currentEditingTask.coverImage || '', checklist: currentEditingTask.checklist || [], members: currentEditingTask.members || [], labels: currentEditingTask.labels || [], comments: (currentEditingTask.comments == null ? null : currentEditingTask.comments) };
                 
                 const colTasks = appData.tasks.filter(t => t.columnId === colId);
                 const actualCurrentPos = colTasks.findIndex(t => t.id === taskId);
@@ -11921,11 +11958,13 @@
                     }
                 }
 
-                if (priority && priority !== prevPriority) processAutomations(appData.tasks[taskIndex], 'priority_set', { priority });
-                processAutomations(appData.tasks[taskIndex], 'task_saved');
+                // Not tasks[taskIndex]: a move above shifts the array, so that can be another card
+                if (oldColId !== colId) processAutomations(updated, 'card_moved', { newColId: colId });
+                if (priority && priority !== prevPriority) processAutomations(updated, 'priority_set', { priority });
+                processAutomations(updated, 'task_saved', { prev: task });
 
                 if (!_activityEditLogged) {
-                    const newSnapshot = _activitySnapshotOf(appData.tasks[taskIndex]);
+                    const newSnapshot = _activitySnapshotOf(updated);
                     if (newSnapshot !== _activityOpenSnapshot) {
                         logUserActivity('edit', _activityDiffText(_activityOpenSnapshot, newSnapshot), taskId, title);
                         _activityEditLogged = true;
@@ -11934,12 +11973,14 @@
                 }
             }
         } else {
-            const newTask = { id: generateId(), boardId: appData.activeBoardId, columnId: colId, title, description: desc, text: desc, dueDate, eventLocation, priority, postingSchedule: postingObj, customFields: currentEditingTask.customFields || [], attachments: currentEditingTask.attachments || [], coverImage: currentEditingTask.coverImage || '', checklist: currentEditingTask.checklist || [], members: currentEditingTask.members || [], labels: currentEditingTask.labels || [], comments: [] };
-            processAutomations(newTask, 'card_created');
-            processAutomations(newTask, 'task_saved');
+            const newTask = { id: generateId(), boardId: appData.activeBoardId, columnId: colId, title, description: desc, text: desc, dueDate, eventLocation, priority, postingSchedule: postingObj, customFields: currentEditingTask.customFields || [], attachments: currentEditingTask.attachments || [], coverImage: currentEditingTask.coverImage || '', checklist: currentEditingTask.checklist || [], members: currentEditingTask.members || [], labels: currentEditingTask.labels || [], comments: currentEditingTask.comments || [], completed: !!currentEditingTask.completed, _mondayAttachLocked: !!currentEditingTask._mondayAttachLocked };
+            // Make it the open card first, so what the rules change also reaches the form
             appData.tasks.push(newTask);
             document.getElementById('taskModalTaskId').value = newTask.id;
             currentEditingTask = newTask;
+            processAutomations(newTask, 'card_created');
+            processAutomations(newTask, 'task_saved');
+            if (priority && newTask.priority === priority) processAutomations(newTask, 'priority_set', { priority });
             if (!_activityEditLogged) {
                 logUserActivity('create', '', newTask.id, newTask.title || 'Untitled');
                 _activityEditLogged = true;
@@ -12016,248 +12057,336 @@
         notify:         '🔔 Show notification',
     };
 
-    function processAutomations(task, eventType, eventData = {}) {
+    // The automations table only has room for one action per rule, and cards have no
+    // "last updated" column, so both live in notifPrefs._auto, which is saved as is
+    // (the same way as notifPrefs._views):
+    //   actions[ruleId]        every action of a rule that has more than one
+    //   fired['ruleId|cardId'] what a time-based rule last fired for, so it runs once
+    //   touched[cardId]        when a person last changed the card (ms)
+    function _autoStore() {
+        ensureNotifStructures();
+        const st = appData.notifPrefs._auto || (appData.notifPrefs._auto = {});
+        ['actions', 'fired', 'touched'].forEach(k => { if (!st[k]) st[k] = {}; });
+        return st;
+    }
+
+    function _ruleActions(rule) {
+        if (Array.isArray(rule.actions)) return rule.actions;
+        const stored = appData.notifPrefs?._auto?.actions?.[rule.id];
+        return Array.isArray(stored) ? stored : [{ type: rule.action, value: rule.actionValue }];
+    }
+
+    function _hasStaleRule() {
+        return (appData.automations || []).some(a => a.enabled && a.trigger === 'card_stale');
+    }
+
+    function _touchCard(taskId) {
+        if (taskId && _hasStaleRule()) _autoStore().touched[taskId] = Date.now();
+    }
+
+    // What counts as "updating" a card. Comments load separately, so submitComment
+    // calls _touchCard itself.
+    function _cardFingerprint(t) {
+        return _activitySnapshotOf(t) + JSON.stringify([!!t.completed, (t.attachments || []).map(a => a.id), normalizePostingSchedule(t.postingSchedule)]);
+    }
+    const _autoFingerprints = new Map(); // cards as a time-based rule left them: not a person's edit
+
+    // Called just before a save, while _serverBaseline is still what this browser started from.
+    function _stampTouchedCards() {
+        if (!_serverBaseline || !_hasStaleRule()) return;
+        const before = new Map((_serverBaseline.tasks || []).map(t => [t.id, t]));
+        appData.tasks.forEach(t => {
+            const old = before.get(t.id), now = _cardFingerprint(t);
+            if ((!old || _cardFingerprint(old) !== now) && _autoFingerprints.get(t.id) !== now) _touchCard(t.id);
+        });
+    }
+
+    function _isCardDone(task) {
+        if (task.completed) return true;
+        const col = appData.columns.find(c => c.id === task.columnId);
+        return (col?.title || '').trim().toLowerCase() === 'completed';
+    }
+
+    // Rules about what a card contains. They run when a card starts to match, not on
+    // every save while it still does.
+    const AUTO_CONTENT_MATCH = {
+        desc_contains:     (t, v) => (t.description || t.text || '').toLowerCase().includes(v),
+        title_contains:    (t, v) => (t.title || '').toLowerCase().includes(v),
+        description_blank: t => !(t.description || t.text || '').replace(/<[^>]*>/g, '').trim(),
+        no_attachments:    t => !(t.attachments || []).length,
+        no_comments:       t => Array.isArray(t.comments) && t.comments.length === 0
+    };
+
+    function _ruleMatches(rule, task, eventType, eventData) {
+        const value = String(rule.triggerValue || '').toLowerCase();
+        const contentMatch = AUTO_CONTENT_MATCH[rule.trigger];
+        if (contentMatch) {
+            if (eventType !== 'task_saved' || !contentMatch(task, value)) return false;
+            const prev = eventData.prev;
+            if (!prev) return true;
+            if (rule.trigger === 'no_comments' && !Array.isArray(prev.comments)) return false; // not loaded: unknown
+            return !contentMatch(prev, value);
+        }
+        if (rule.trigger === 'due_soon') {
+            if (eventType !== 'due_soon_check' || !task.dueDate) return false;
+            const daysUntil = Math.ceil((new Date(task.dueDate) - new Date()) / 86400000);
+            return daysUntil >= 0 && daysUntil <= parseInt(rule.triggerValue);
+        }
+        if (rule.trigger === 'card_stale') {
+            const touched = appData.notifPrefs?._auto?.touched?.[task.id];
+            return eventType === 'due_soon_check' && !!touched && Math.floor((Date.now() - touched) / 86400000) >= parseInt(rule.triggerValue);
+        }
+        if (eventType !== rule.trigger) return false;
+        switch (rule.trigger) {
+            case 'card_moved':          return eventData.newColId === rule.triggerValue;
+            case 'label_added':
+            case 'label_removed':       return (eventData.labelText || '').toLowerCase() === value;
+            case 'priority_set':        return eventData.priority === rule.triggerValue;
+            case 'member_assigned':     return !value || (eventData.memberName || '').toLowerCase() === value;
+            case 'checklist_completed': return task.checklist?.length > 0 && task.checklist.every(c => c.done);
+        }
+        return true; // card_created, card_completed, attachment_added, files_locked
+    }
+
+    // The open card is edited as a copy, so a card can exist as the saved one and as
+    // currentEditingTask. An automation has to change both, or the next autosave undoes it.
+    function _automationTwins(task) {
+        const twins = [task];
+        if (task.id) {
+            const saved = appData.tasks.find(t => t.id === task.id);
+            if (saved && saved !== task) twins.push(saved);
+            if (currentEditingTask && currentEditingTask !== task && currentEditingTask.id === task.id) twins.push(currentEditingTask);
+        }
+        return twins;
+    }
+
+    function _addAutomationComment(task, text, id) {
+        const comment = { id: id || generateId(), user: '🤖 Automation', text, time: new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }).format(new Date()) };
+        const put = t => {
+            if (!t.comments) t.comments = [];
+            if (!t.comments.some(c => c.id === comment.id)) t.comments.push(comment);
+        };
+        if (task.comments !== null || !task.id) { _automationTwins(task).forEach(put); return; }
+        // This card's comments haven't been loaded yet: get them first so none are lost.
+        gw('taskComments', { cardId: task.id }).then(r => {
+            if (!r || !Array.isArray(r.comments)) throw new Error('Could not load comments');
+            const twins = _automationTwins(task);
+            twins.forEach(t => { if (!t.comments) t.comments = r.comments.slice(); put(t); });
+            if (twins.includes(currentEditingTask)) renderComments();
+            saveData();
+        }).catch(err => console.warn('Automation comment failed:', err));
+    }
+
+    // Copies what an automation changed to the card's other copy and the open form.
+    function _syncAutomationChanges(task, changed) {
+        _automationTwins(task).forEach(t => { if (t !== task) changed.forEach(f => { t[f] = task[f]; }); });
+        if (!_isOpenInModal(task)) return;
+        const set = (id, v) => { const el = document.getElementById(id); if (el) el.value = v; };
+        if (changed.has('columnId')) {
+            set('taskModalColId', task.columnId);
+            set('settingMoveList', task.columnId);
+            const col = appData.columns.find(c => c.id === task.columnId);
+            const name = document.getElementById('taskModalListName');
+            if (name && col) name.innerText = col.title;
+            // The position picker belongs to the old list; leaving it would reorder the new one.
+            const pos = document.getElementById('settingTaskPosition');
+            const inList = appData.tasks.filter(t => t.columnId === task.columnId);
+            const at = inList.findIndex(t => t.id === task.id);
+            if (pos && at > -1) pos.innerHTML = inList.map((_, i) => `<option value="${i}" ${i === at ? 'selected' : ''}>Position ${i + 1}</option>`).join('');
+        }
+        if (changed.has('priority')) set('taskPriority', task.priority);
+        if (changed.has('dueDate')) { set('taskDueDateNative', task.dueDate); _cdpUpdateBtnLabel(task.dueDate); }
+        if (changed.has('description')) document.getElementById('taskContentInput').innerHTML = highlightMentions(sanitizeRichHtml(task.description));
+        if (changed.has('labels')) renderLabels();
+        if (changed.has('members')) renderMembers();
+        if (changed.has('checklist')) renderChecklist();
+        if (changed.has('comments')) renderComments();
+        if (changed.has('_mondayAttachLocked')) renderAttachments();
+    }
+
+    function _isOpenInModal(task) {
+        if (!currentEditingTask) return false;
+        const openId = document.getElementById('taskModalTaskId')?.value;
+        return currentEditingTask === task || (!!openId && openId === task.id && currentEditingTask.id === openId);
+    }
+
+    // Runs every enabled rule that matches, then the rules set off by what those did
+    // (checklist done -> label added -> card moved). `ran` limits each rule to one run
+    // per chain, so rules that trigger each other can't loop.
+    function processAutomations(task, eventType, eventData = {}, ran = new Set()) {
         if (!appData.automations || appData.automations.length === 0) return false;
-        let modified = false;
+        const changed = new Set();
+        const followUps = [];
+        let started = false;
+
         appData.automations.filter(a => a.enabled).forEach(rule => {
-            let triggered = false;
-            switch (rule.trigger) {
-                case 'card_created':        if (eventType === 'card_created') triggered = true; break;
-                case 'card_completed':      if (eventType === 'card_completed') triggered = true; break;
-                case 'card_moved':          if (eventType === 'card_moved' && eventData.newColId === rule.triggerValue) triggered = true; break;
-                case 'label_added':         if (eventType === 'label_added' && eventData.labelText?.toLowerCase() === rule.triggerValue.toLowerCase()) triggered = true; break;
-                case 'priority_set':        if (eventType === 'priority_set' && eventData.priority === rule.triggerValue) triggered = true; break;
-                case 'desc_contains':       if (['task_saved','card_created'].includes(eventType)) { if ((task.description||task.text||'').toLowerCase().includes(rule.triggerValue.toLowerCase())) triggered = true; } break;
-                case 'title_contains':      if (['task_saved','card_created'].includes(eventType)) { if ((task.title||'').toLowerCase().includes(rule.triggerValue.toLowerCase())) triggered = true; } break;
-                case 'description_blank':   if (['task_saved','card_created'].includes(eventType)) { const stripped = (task.description||task.text||'').replace(/<[^>]*>/g,'').trim(); if (!stripped) triggered = true; } break;
-                case 'no_attachments':      if (['task_saved','card_created'].includes(eventType)) { if (!task.attachments || task.attachments.length === 0) triggered = true; } break;
-                case 'no_comments':         if (['task_saved','card_created'].includes(eventType)) { if (Array.isArray(task.comments) && task.comments.length === 0) triggered = true; } break;
-                case 'label_removed':       if (eventType === 'label_removed' && eventData.labelText?.toLowerCase() === rule.triggerValue.toLowerCase()) triggered = true; break;
-                case 'member_assigned':     if (eventType === 'member_assigned') { if (!rule.triggerValue || eventData.memberName?.toLowerCase() === rule.triggerValue.toLowerCase()) triggered = true; } break;
-                case 'attachment_added':    if (eventType === 'attachment_added') triggered = true; break;
-                case 'files_locked':        if (eventType === 'files_locked') triggered = true; break;
-                case 'checklist_completed': if (eventType === 'checklist_completed') { if (task.checklist?.length > 0 && task.checklist.every(c => c.done)) triggered = true; } break;
-                case 'due_soon':
-                    if (eventType === 'due_soon_check' && task.dueDate) {
-                        const daysUntil = Math.ceil((new Date(task.dueDate) - new Date()) / 86400000);
-                        if (daysUntil >= 0 && daysUntil <= parseInt(rule.triggerValue)) triggered = true;
-                    }
-                    break;
-                case 'card_stale':
-                    if (eventType === 'due_soon_check' && task.updatedAt) {
-                        const daysSinceUpdate = Math.floor((Date.now() - new Date(task.updatedAt).getTime()) / 86400000);
-                        if (daysSinceUpdate >= parseInt(rule.triggerValue)) triggered = true;
-                    }
-                    break;
+            if (ran.has(rule) || !_ruleMatches(rule, task, eventType, eventData)) return;
+            let commentId = null;
+            if (eventType === 'due_soon_check') {
+                const st = _autoStore(), key = rule.id + '|' + task.id;
+                const occasion = String(rule.trigger === 'due_soon' ? task.dueDate : st.touched[task.id]);
+                if (st.fired[key] === occasion) return;
+                st.fired[key] = occasion;
+                // Same id in every browser, so two open at once can't both leave the comment.
+                commentId = ['auto', rule.id, task.id, occasion].join('_');
             }
-            if (!triggered) return;
+            ran.add(rule);
+            if (!started) {
+                started = true;
+                // Anything typed in the open card but not autosaved yet
+                if (task === currentEditingTask && document.getElementById('taskModalColId')?.value) {
+                    task.columnId = document.getElementById('taskModalColId').value;
+                    task.priority = document.getElementById('taskPriority').value;
+                    task.dueDate = document.getElementById('taskDueDateNative').value;
+                    task.description = task.text = sanitizeRichHtml(document.getElementById('taskContentInput').innerHTML);
+                }
+            }
             rule.runCount = (rule.runCount || 0) + 1;
             rule.lastRun = new Date().toISOString();
-            const actions = Array.isArray(rule.actions) ? rule.actions : [{ type: rule.action, value: rule.actionValue }];
-            
-            const activeTaskId = document.getElementById('taskModalTaskId')?.value;
-            const isCurrentEditing = (activeTaskId === task.id || (!activeTaskId && currentEditingTask === task));
 
-            actions.forEach(act => {
+            _ruleActions(rule).forEach((act, actIdx) => {
+                const value = String(act.value == null ? '' : act.value);
+                const withTitle = () => value.split('{card_title}').join(task.title || '');
                 switch (act.type) {
                     case 'add_label': {
-                        const [lText, lColor] = act.value.split('|');
+                        const [text, color] = value.split('|');
                         if (!task.labels) task.labels = [];
-                        if (!task.labels.find(l => l.text.toLowerCase() === lText.toLowerCase())) {
-                            task.labels.push({ text: lText, color: lColor || 'blue' });
-                            modified = true; showToast(`🤖 Added label "${lText}"`);
-                            if (isCurrentEditing) renderLabels();
-                        }
+                        if (task.labels.some(l => l.text.toLowerCase() === text.toLowerCase())) break;
+                        task.labels.push({ text, color: color || 'blue' });
+                        changed.add('labels'); followUps.push(['label_added', { labelText: text }]);
+                        showToast(`🤖 Added label "${text}"`);
                         break;
                     }
-                    case 'remove_label': {
-                        if (task.labels) {
-                            const before = task.labels.length;
-                            task.labels = task.labels.filter(l => l.text.toLowerCase() !== act.value.toLowerCase());
-                            if (task.labels.length < before) { 
-                                modified = true; showToast(`🤖 Removed label "${act.value}"`); 
-                                if (isCurrentEditing) renderLabels();
-                            }
-                        }
+                    case 'remove_label':
+                    case 'clear_labels': {
+                        const gone = (task.labels || []).filter(l => act.type === 'clear_labels' || l.text.toLowerCase() === value.toLowerCase());
+                        if (!gone.length) break;
+                        task.labels = task.labels.filter(l => !gone.includes(l));
+                        changed.add('labels'); gone.forEach(l => followUps.push(['label_removed', { labelText: l.text }]));
+                        showToast(act.type === 'clear_labels' ? '🤖 All labels removed' : `🤖 Removed label "${value}"`);
                         break;
                     }
                     case 'move_to_list': {
-                        if (task.columnId !== act.value) { 
-                            task.columnId = act.value; 
-                            modified = true; 
-                            showToast('🤖 Moved card to list'); 
-                            if (isCurrentEditing) {
-                                const colIdInput = document.getElementById('taskModalColId');
-                                if (colIdInput) colIdInput.value = act.value;
-                                const moveSelect = document.getElementById('settingMoveList');
-                                if (moveSelect) moveSelect.value = act.value;
-                                const col = appData.columns.find(c => c.id === act.value);
-                                const listNameSpan = document.getElementById('taskModalListName');
-                                if (listNameSpan && col) listNameSpan.innerText = col.title;
-                            }
-                        }
+                        if (task.columnId === value || !appData.columns.some(c => c.id === value)) break; // already there, or the list was deleted
+                        task.columnId = value;
+                        changed.add('columnId'); followUps.push(['card_moved', { newColId: value }]);
+                        showToast('🤖 Moved card to list');
                         break;
                     }
-                    case 'add_checklist': {
-                        if (!task.checklist) task.checklist = [];
-                        const items = act.value.split(',').map(i => i.trim()).filter(i => i);
-                        let added = false;
-                        items.forEach(item => { if (!task.checklist.find(c => c.text.toLowerCase() === item.toLowerCase())) { task.checklist.push({ id: generateId(), text: item, done: false }); added = true; } });
-                        if (added) { 
-                            modified = true; showToast('🤖 Added checklist items'); 
-                            if (isCurrentEditing) renderChecklist();
-                        }
-                        break;
-                    }
+                    case 'add_checklist':
                     case 'add_checklist_template': {
-                        const tpl = (appData.settings.checklistTemplates||[]).find(t => t.id === act.value);
-                        if (tpl && tpl.items) {
-                            if (!task.checklist) task.checklist = [];
-                            let added = false;
-                            tpl.items.forEach(item => {
-                                if (!task.checklist.find(c => c.text.toLowerCase() === item.toLowerCase())) { 
-                                    task.checklist.push({ id: generateId(), text: item, done: false, dueDate: '' }); 
-                                    added = true; 
-                                }
-                            });
-                            if (added) { 
-                                modified = true; showToast(`🤖 Applied template "${tpl.name}"`); 
-                                if (isCurrentEditing) renderChecklist();
-                            }
-                        }
+                        const tpl = act.type === 'add_checklist_template' ? (appData.settings.checklistTemplates || []).find(t => t.id === value) : null;
+                        const items = tpl ? (tpl.items || []) : act.type === 'add_checklist' ? value.split(',').map(i => i.trim()).filter(Boolean) : [];
+                        if (!task.checklist) task.checklist = [];
+                        const missing = items.filter(item => !task.checklist.some(c => c.text.toLowerCase() === item.toLowerCase()));
+                        if (!missing.length) break;
+                        missing.forEach(text => task.checklist.push({ id: generateId(), text, done: false, dueDate: '' }));
+                        changed.add('checklist');
+                        showToast(tpl ? `🤖 Applied template "${tpl.name}"` : '🤖 Added checklist items');
                         break;
                     }
                     case 'set_priority': {
-                        if (task.priority !== act.value) { 
-                            task.priority = act.value; 
-                            modified = true; 
-                            showToast(`🤖 Priority set to ${act.value}`); 
-                            if (isCurrentEditing) {
-                                const prioSelect = document.getElementById('taskPriority');
-                                if (prioSelect) prioSelect.value = act.value;
-                            }
-                        }
+                        if (task.priority === value) break;
+                        task.priority = value;
+                        changed.add('priority'); followUps.push(['priority_set', { priority: value }]);
+                        showToast(`🤖 Priority set to ${value}`);
                         break;
                     }
                     case 'mark_complete': {
-                        if (!task.completed) { 
-                            task.completed = true; modified = true; showToast('🤖 Card marked complete'); 
-                            if (window.confetti) confetti({ particleCount: 120, spread: 70, origin: { y: 0.6 } });
-                            
-                            // Hard override: Move to completed
-                            const completedCol = appData.columns.find(c => c.boardId === task.boardId && c.title.toLowerCase() === 'completed');
-                            if (completedCol && task.columnId !== completedCol.id) {
-                                task.columnId = completedCol.id;
-                                if (isCurrentEditing) {
-                                    const colIdInput = document.getElementById('taskModalColId');
-                                    if (colIdInput) colIdInput.value = completedCol.id;
-                                    const moveSelect = document.getElementById('settingMoveList');
-                                    if (moveSelect) moveSelect.value = completedCol.id;
-                                    const listNameSpan = document.getElementById('taskModalListName');
-                                    if (listNameSpan) listNameSpan.innerText = completedCol.title;
-                                }
-                            }
-                        }
+                        if (task.completed) break;
+                        task.completed = true;
+                        changed.add('completed'); followUps.push(['card_completed', {}]);
+                        // Completed cards always go to the Completed list
+                        const completedCol = appData.columns.find(c => c.boardId === task.boardId && c.title.toLowerCase() === 'completed');
+                        if (completedCol && task.columnId !== completedCol.id) { task.columnId = completedCol.id; changed.add('columnId'); }
+                        showToast('🤖 Card marked complete');
+                        if (window.confetti) confetti({ particleCount: 120, spread: 70, origin: { y: 0.6 } });
                         break;
                     }
                     case 'set_due_offset': {
-                        const d = new Date(); d.setDate(d.getDate() + parseInt(act.value));
-                        task.dueDate = d.toISOString().slice(0,16);
-                        modified = true; showToast(`🤖 Due date set to ${parseInt(act.value)} days from now`);
-                        if (isCurrentEditing) {
-                            const dueInput = document.getElementById('taskDueDateNative');
-                            if (dueInput) { dueInput.value = task.dueDate; _cdpUpdateBtnLabel(task.dueDate); }
-                        }
+                        const days = parseInt(value);
+                        if (isNaN(days)) break;
+                        const d = new Date(); d.setDate(d.getDate() + days);
+                        // Due dates are local time with no zone, so shift before toISOString (UTC)
+                        task.dueDate = new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+                        changed.add('dueDate');
+                        showToast(`🤖 Due date set to ${days} days from now`);
                         break;
                     }
                     case 'add_member': {
+                        const name = value.trim();
                         if (!task.members) task.members = [];
-                        const memberName = act.value.trim();
-                        if (!task.members.includes(memberName)) { 
-                            task.members.push(memberName); 
-                            modified = true; showToast(`🤖 Assigned ${memberName}`); 
-                            if (isCurrentEditing) renderMembers();
-                        }
+                        if (!name || task.members.includes(name)) break;
+                        task.members.push(name);
+                        changed.add('members'); followUps.push(['member_assigned', { memberName: name }]);
+                        showToast(`🤖 Assigned ${name}`);
                         break;
                     }
-                    case 'notify': {
-                        showToast('🔔 ' + act.value);
+                    case 'remove_member': {
+                        const left = (task.members || []).filter(m => m.toLowerCase() !== value.toLowerCase());
+                        if (left.length === (task.members || []).length) break;
+                        task.members = left;
+                        changed.add('members');
+                        showToast(`🤖 Removed ${value}`);
                         break;
                     }
+                    case 'notify': showToast('🔔 ' + value); break;
                     case 'send_push': {
-                        const pushMsg = act.value.replace('{card_title}', task.title || '');
-                        fetch('https://db.cabgcu.com/api/mkt/send-push', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CAB-Session': (getSession() || {}).token || '' }, body: JSON.stringify({ targets: task.members || [], notification: { title: '🤖 Automation', body: pushMsg } }) }).catch(() => {});
+                        if (!task.members?.length) { showToast('🤖 No push sent: nobody is assigned to this card'); break; }
+                        sendServerPush([...task.members], { title: '🤖 Automation', body: withTitle(), type: 'automation-' + rule.id, taskId: task.id, id: generateId() });
                         showToast('📲 Push sent');
                         break;
                     }
                     case 'add_comment': {
-                        const commentText = act.value.replace('{card_title}', task.title || '');
-                        if (task.comments === null) {
-                            const t0 = task;
-                            gw('taskComments', { cardId: t0.id }).then(r => {
-                                t0.comments = (r && r.comments) || [];
-                                t0.comments.push({ id: generateId(), user: '🤖 Automation', text: commentText, time: new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }).format(new Date()) });
-                                saveData();
-                            }).catch(() => {});
-                            break;
-                        }
-                        if (!task.comments) task.comments = [];
-                        const timeStr = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }).format(new Date());
-                        task.comments.push({ id: generateId(), user: '🤖 Automation', text: commentText, time: timeStr });
-                        modified = true;
+                        const loaded = task.comments !== null;
+                        _addAutomationComment(task, withTitle(), commentId && commentId + '_' + actIdx);
+                        if (loaded) changed.add('comments');
                         showToast('🤖 Comment added');
-                        if (isCurrentEditing && typeof renderComments === 'function') renderComments();
                         break;
                     }
                     case 'append_description': {
-                        const appendText = act.value.replace('{card_title}', task.title || '');
-                        task.description = (task.description || '') + `<p>${escapeHtml(appendText)}</p>`;
-                        task.text = task.description;
-                        modified = true;
+                        task.description = task.text = (task.description || '') + `<p>${escapeHtml(withTitle())}</p>`;
+                        changed.add('description').add('text');
                         showToast('🤖 Description updated');
-                        if (isCurrentEditing) {
-                            const descEl = document.getElementById('taskDescription');
-                            if (descEl) descEl.innerHTML = task.description;
-                        }
-                        break;
-                    }
-                    case 'remove_member': {
-                        if (task.members) {
-                            const before = task.members.length;
-                            task.members = task.members.filter(m => m.toLowerCase() !== act.value.toLowerCase());
-                            if (task.members.length < before) {
-                                modified = true; showToast(`🤖 Removed ${act.value}`);
-                                if (isCurrentEditing) renderMembers();
-                            }
-                        }
-                        break;
-                    }
-                    case 'clear_labels': {
-                        if (task.labels && task.labels.length > 0) {
-                            task.labels = [];
-                            modified = true; showToast('🤖 All labels removed');
-                            if (isCurrentEditing) renderLabels();
-                        }
                         break;
                     }
                     case 'lock_monday_sync': {
+                        if (task._mondayAttachLocked) break;
                         task._mondayAttachLocked = true;
-                        modified = true; showToast('🤖 Monday sync locked');
+                        changed.add('_mondayAttachLocked');
+                        showToast('🤖 Monday sync locked');
                         break;
                     }
                 }
             });
         });
+        if (changed.size) _syncAutomationChanges(task, changed);
+        let modified = changed.size > 0;
+        followUps.forEach(([type, data]) => { if (processAutomations(task, type, data, ran)) modified = true; });
         return modified;
     }
 
     function checkDueSoonAutomations() {
-        if (!appData.automations) return;
-        const relevantRules = appData.automations.filter(a => a.enabled && (a.trigger === 'due_soon' || a.trigger === 'card_stale'));
-        if (relevantRules.length === 0) return;
+        if (!isDatabaseLoaded || !appData.automations) return;
+        const rules = appData.automations.filter(a => a.enabled && (a.trigger === 'due_soon' || a.trigger === 'card_stale'));
+        if (rules.length === 0) return;
+        const st = _autoStore();
+        const before = JSON.stringify(st);
+        const taskIds = new Set(appData.tasks.map(t => t.id)), ruleIds = new Set(appData.automations.map(a => a.id));
+        Object.keys(st.touched).forEach(id => { if (!taskIds.has(id)) delete st.touched[id]; });
+        Object.keys(st.fired).forEach(k => { const [r, t] = k.split('|'); if (!ruleIds.has(r) || !taskIds.has(t)) delete st.fired[k]; });
+        const hasStale = _hasStaleRule();
+        let modified = false;
         appData.tasks.forEach(task => {
-            if (processAutomations(task, 'due_soon_check')) saveData();
+            if (_isCardDone(task)) return;
+            // No record of when it was last changed: start counting from now
+            if (hasStale && !st.touched[task.id]) st.touched[task.id] = Date.now();
+            if (processAutomations(task, 'due_soon_check')) {
+                modified = true;
+                _autoFingerprints.set(task.id, _cardFingerprint(task));
+            }
         });
+        if (modified || JSON.stringify(st) !== before) saveData();
     }
 
     function triggerTextForRule(a) {
@@ -12319,7 +12448,7 @@
         const totalRuns = appData.automations.reduce((s, a) => s + (a.runCount || 0), 0);
         if (countEl) countEl.innerText = totalRuns + ' total runs';
         container.innerHTML = appData.automations.map(a => {
-            const actions = Array.isArray(a.actions) ? a.actions : [{ type: a.action, value: a.actionValue }];
+            const actions = _ruleActions(a);
             const actionsHtml = actions.map(act => `<div style="display:inline-flex; align-items:center; gap:6px; background:rgba(191,90,242,0.12); border:1px solid rgba(191,90,242,0.2); border-radius:20px; padding:3px 10px; font-size:0.8rem;">${actionTextForAct(act)}</div>`).join(' ');
             const runBadge = a.runCount ? `<span style="font-size:0.72rem; background:rgba(52,199,89,0.15); color:#34C759; border-radius:20px; padding:2px 8px; font-weight:700;">${a.runCount} runs</span>` : '';
             const lastRun = a.lastRun ? `<span style="font-size:0.72rem; color:var(--text-muted);">Last: ${new Intl.DateTimeFormat('en-US',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}).format(new Date(a.lastRun))}</span>` : '';
@@ -12353,7 +12482,7 @@
 
     async function deleteAutomation(id) {
         const ok = await showConfirm('Delete Rule', 'Delete this automation rule forever?', 'Delete', true);
-        if (ok) { appData.automations = appData.automations.filter(a => a.id !== id); saveData(); renderAutomations(); }
+        if (ok) { appData.automations = appData.automations.filter(a => a.id !== id); delete _autoStore().actions[id]; saveData(); renderAutomations(); }
     }
 
     function toggleAutomationBuilder() {
@@ -12564,8 +12693,10 @@
         });
         if (!valid || actions.length === 0) return;
         if (!appData.automations) appData.automations = [];
+        const ruleId = generateId();
+        if (actions.length > 1) _autoStore().actions[ruleId] = actions;
         appData.automations.push({
-            id: generateId(), enabled: true,
+            id: ruleId, enabled: true,
             trigger: trigSelect, triggerValue: triggerVal,
             actions, runCount: 0, lastRun: null,
             action: actions[0].type, actionValue: actions[0].value
