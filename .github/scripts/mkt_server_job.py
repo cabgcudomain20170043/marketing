@@ -306,10 +306,12 @@ def main():
                         except Exception as e:
                             report.append('rule %s action %s FAILED on "%s": %s' % (rule.get('id'), atype, task.get('title'), e))
             job_state['lastDateRun'] = int(now.timestamp() * 1000)
+            changed = True
             report.insert(0, 'date rules evaluated: %d fired, %d enabled date rules' % (fired_now, len(date_rules)))
         else:
             report.append('date rules: none enabled (nothing to do)')
             job_state['lastDateRun'] = int(now.timestamp() * 1000)
+            changed = True
 
     # ---------- reminders ----------
     if mode in ('reminders', 'all'):
