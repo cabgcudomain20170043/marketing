@@ -22,7 +22,7 @@ CREDS_FILE = os.environ.get('MKT_JOB_CREDS', '/root/work/jobs/mkt_serverjob_cred
 PHX_OFF = -7  # Phoenix never changes offset
 
 def now_phx():
-    return datetime.now(timezone.utc) + timedelta(hours=PHX_OFF)
+    return datetime.now(timezone(timedelta(hours=PHX_OFF)))
 
 def parse_local(s):
     """Parse a stored due date as Phoenix local time (the app parses it as browser-local)."""
