@@ -1,7 +1,7 @@
 name: Marketing reminders (server job)
 on:
   # schedule:  # paused by Joshua 2026-12-30 pending save-safety + stale/comment fixes
-  # - cron: '*/5 * * * *'
+  - cron: '*/5 * * * *'
   workflow_dispatch:
 concurrency:
   group: mkt-server-job
