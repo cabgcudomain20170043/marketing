@@ -224,7 +224,7 @@ def main():
     key = get_key()
     login = gw('login', key, {'email': email, 'password': password}, )
     token = login.get('token')
-    if not token: raise SystemExit('login failed: %s' % json.dumps(login)[:200])
+    if not token: raise SystemExit('login failed')
 
     loaded = gw('loadFast', key, token=token)
     state = loaded.get('data')
@@ -335,12 +335,12 @@ def main():
                                 labels = task.setdefault('labels', [])
                                 if not any(l.get('text', '').lower() == text.lower() for l in labels):
                                     labels.append({'text': text, 'color': color or 'blue'})
-                                    report.append('rule %s: added label "%s" to card %s' % (rule.get('id'), text, tid(task)))
+                                    report.append('rule %s: added a label to card %s' % (rule.get('id'), tid(task)))
                             elif atype == 'remove_label':
                                 gone = [l for l in (task.get('labels') or []) if l.get('text', '').lower() == value.lower()]
                                 if gone:
                                     task['labels'] = [l for l in task['labels'] if l not in gone]
-                                    report.append('rule %s: removed label "%s" from card %s' % (rule.get('id'), value, tid(task)))
+                                    report.append('rule %s: removed a label from card %s' % (rule.get('id'), tid(task)))
                             elif atype == 'clear_labels':
                                 if task.get('labels'):
                                     task['labels'] = []; report.append('rule %s: cleared labels on card %s' % (rule.get('id'), tid(task)))
@@ -381,12 +381,12 @@ def main():
                                 members = task.setdefault('members', [])
                                 if name and name not in members:
                                     members.append(name)
-                                    report.append('rule %s: assigned %s to card %s' % (rule.get('id'), name, tid(task)))
+                                    report.append('rule %s: assigned a member to card %s' % (rule.get('id'), tid(task)))
                             elif atype == 'remove_member':
                                 left = [m for m in (task.get('members') or []) if m.lower() != value.lower()]
                                 if len(left) != len(task.get('members') or []):
                                     task['members'] = left
-                                    report.append('rule %s: removed %s from card %s' % (rule.get('id'), value, tid(task)))
+                                    report.append('rule %s: removed a member from card %s' % (rule.get('id'), tid(task)))
                             elif atype == 'notify':
                                 report.append('rule %s: notify on card %s (no server-side effect)' % (rule.get('id'), tid(task)))
                             elif atype == 'send_push':
@@ -420,14 +420,11 @@ def main():
                                     task['_mondayAttachLocked'] = True
                                     report.append('rule %s: locked Monday sync on card %s' % (rule.get('id'), tid(task)))
                         except Exception as e:
-                            report.append('rule %s action %s FAILED on card %s: %s' % (rule.get('id'), atype, tid(task), e))
-            job_state['lastDateRun'] = int(now.timestamp() * 1000)
-            changed = True
+                            report.append('rule %s action %s FAILED on card %s: %s' % (rule.get('id'), atype, tid(task), type(e).__name__))
+            if changed: job_state['lastDateRun'] = int(now.timestamp() * 1000)
             report.insert(0, 'date rules evaluated: %d fired, %d enabled date rules' % (fired_now, len(date_rules)))
         else:
             report.append('date rules: none enabled (nothing to do)')
-            job_state['lastDateRun'] = int(now.timestamp() * 1000)
-            changed = True
 
     # ---------- reminders ----------
     if mode in ('reminders', 'all'):
@@ -476,7 +473,7 @@ def main():
                         for a in assignees: add_inapp(a, 'due', title, body, task.get('id'))
                         queue_push(assignees, title, body, 'due', task.get('id'), iid)
                         n_cl += 1
-                        report.append('checklist due tomorrow: "%s" in card %s' % (item.get('text'), tid(task)))
+                        report.append('checklist due tomorrow: item %s in card %s' % (str(iid)[:10], tid(task)))
                     if item.get('dueTime'):
                         try:
                             hh, mm = [int(x) for x in item['dueTime'].split(':')[:2]]
@@ -494,22 +491,12 @@ def main():
                                 for a in assignees: add_inapp(a, 'due', title, body, task.get('id'))
                                 queue_push(assignees, title, body, 'due', task.get('id'), iid)
                                 n_cl += 1
-                                report.append('checklist starting soon: "%s" in card %s' % (item.get('text'), tid(task)))
+                                report.append('checklist starting soon: item %s in card %s' % (str(iid)[:10], tid(task)))
             report.append('reminders: %d due-tomorrow, %d starting-soon, %d checklist' % (n_due_tomorrow, n_soon, n_cl))
             if n_due_tomorrow or n_soon or n_cl: changed = True
 
-    # ---------- send pushes ----------
-    if pushes and not dry:
-        ok = 0
-        for p in pushes:
-            r = http_json(PUSH_URL, p, {'apikey': key, 'Authorization': 'Bearer ' + token, 'X-CAB-Session': token})
-            if isinstance(r, dict) and 'error' not in r:
-                ok += 1
-            else:
-                report.append('push FAILED: %s' % json.dumps(r)[:150])
-        report.append('pushes sent: %d/%d' % (ok, len(pushes)))
-
     # ---------- save ----------
+    saved = False
     if dry:
         report.append('DRY RUN: nothing saved, nothing pushed')
     elif changed:
@@ -527,9 +514,25 @@ def main():
         else:
             merged = _merge3(base, state, remote)
             gw('save', key, {'payload': merged}, token=token)
+            saved = True
             report.append('state saved (3-way merged with fresh server state)')
     else:
         report.append('nothing changed, no save')
+
+    # ---------- send pushes ----------
+    # Only after the save: the save is what remembers that a reminder went out. If it was
+    # skipped, the next run tries again, so nobody gets the same push every few minutes.
+    if pushes and not dry and not saved:
+        report.append('pushes held back: the save did not happen, the next run tries again')
+    elif pushes and not dry:
+        ok = 0
+        for p in pushes:
+            r = http_json(PUSH_URL, p, {'apikey': key, 'Authorization': 'Bearer ' + token, 'X-CAB-Session': token})
+            if isinstance(r, dict) and 'error' not in r:
+                ok += 1
+            else:
+                report.append('push FAILED')  # the answer can name people, and these logs are public
+        report.append('pushes sent: %d/%d' % (ok, len(pushes)))
 
     if len(report) > 40:
         report = report[:40] + ['... (%d more lines)' % (len(report) - 40)]
