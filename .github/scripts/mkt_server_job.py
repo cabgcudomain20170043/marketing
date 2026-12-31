@@ -287,8 +287,8 @@ def main():
             has_stale = any(r['trigger'] == 'card_stale' for r in date_rules)
             task_ids = {t.get('id') for t in tasks}
             rule_ids = {r.get('id') for r in automations}
-            for tid in list(auto_store['touched']):
-                if tid not in task_ids: del auto_store['touched'][tid]
+            for touch_id in list(auto_store['touched']):
+                if touch_id not in task_ids: del auto_store['touched'][touch_id]
             for k in list(auto_store['fired']):
                 parts = k.split('|')
                 if len(parts) != 2 or parts[0] not in rule_ids or parts[1] not in task_ids:
