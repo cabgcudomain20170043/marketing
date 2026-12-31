@@ -12,6 +12,7 @@ Reminder dedupe lives in notifPrefs._auto.jobState (this job's own keys).
 Exit 0 = ran fine. Prints a short report. Never prints secrets.
 """
 import json, os, re, sys, time, uuid, math, urllib.request, urllib.error
+import copy
 from datetime import datetime, timedelta, timezone
 
 GW_URL   = 'https://db.cabgcu.com/api/mkt/gateway'
@@ -71,6 +72,9 @@ def gw(action, key, body=None, token=None):
 def gen_id():
     return uuid.uuid4().hex[:12]
 
+def tid(task):
+    return str(task.get('id') or '?')[:10]
+
 def fmt_comment_time(dt):
     h = dt.hour % 12 or 12
     ampm = 'AM' if dt.hour < 12 else 'PM'
@@ -87,6 +91,111 @@ def card_done(task, columns):
     if task.get('completed'): return True
     col = next((c for c in columns if c.get('id') == task.get('columnId')), None)
     return (col or {}).get('title', '').strip().lower() == 'completed'
+
+
+# ---- 3-way merge (port of the live page's _merge3) ----
+# save_app_state writes the WHOLE document (upserts every row, deletes rows missing
+# from the payload), so the job must never save a stale copy. Before saving we reload
+# the server state and merge: base = what we loaded at start, local = our changes,
+# remote = what the server has now. Items are matched by id at every level; whatever
+# only one side changed is kept; if both changed the same value ours wins (same rule
+# the live page uses).
+class _Missing:
+    def __repr__(self): return '<missing>'
+MISSING = _Missing()
+
+def _deep_equal(a, b):
+    if a is MISSING or b is MISSING:
+        return a is MISSING and b is MISSING
+    if isinstance(a, bool) or isinstance(b, bool):
+        return isinstance(a, bool) and isinstance(b, bool) and a == b
+    if isinstance(a, (int, float)) and isinstance(b, (int, float)):
+        return a == b
+    if type(a) is not type(b):
+        return False
+    if isinstance(a, dict):
+        return set(a) == set(b) and all(_deep_equal(a[k], b[k]) for k in a)
+    if isinstance(a, list):
+        return len(a) == len(b) and all(_deep_equal(x, y) for x, y in zip(a, b))
+    return a == b
+
+def _clone(x):
+    return copy.deepcopy(x)
+
+def _item_key(x):
+    if not isinstance(x, dict): return None
+    if x.get('id') not in (None, ''): return 'id:' + str(x['id'])
+    if x.get('email'): return 'email:' + str(x['email']).lower()
+    if x.get('token'): return 'token:' + str(x['token'])
+    return None
+
+def _is_keyed_array(arr):
+    if not isinstance(arr, list): return False
+    seen = set()
+    for x in arr:
+        k = _item_key(x)
+        if not k or k in seen: return False
+        seen.add(k)
+    return True
+
+def _merge_key_order(primary, secondary):
+    result = list(primary); seen = set(result); prev = None
+    for k in secondary:
+        if k not in seen:
+            at = 0 if prev is None else result.index(prev) + 1
+            result.insert(at, k); seen.add(k)
+        prev = k
+    return result
+
+def _merge_keyed_arrays(base, local, remote):
+    def to_map(arr):
+        m = {}
+        for x in arr:
+            k = _item_key(x)
+            if k is not None: m[k] = x
+        return m
+    bm, lm, rm = to_map(base), to_map(local), to_map(remote)
+    l_keys = [_item_key(x) for x in local]
+    r_keys = [_item_key(x) for x in remote]
+    b_keys = [_item_key(x) for x in base]
+    local_shared = [k for k in l_keys if k in bm]
+    base_shared = [k for k in b_keys if k in lm]
+    local_reordered = not _deep_equal(local_shared, base_shared)
+    order = _merge_key_order(l_keys, r_keys) if local_reordered else _merge_key_order(r_keys, l_keys)
+    out = []
+    for k in order:
+        b = bm.get(k, MISSING); l = lm.get(k, MISSING); r = rm.get(k, MISSING)
+        if l is not MISSING and r is not MISSING:
+            out.append(_merge3(b, l, r)); continue
+        if l is not MISSING:
+            # missing on server: new here (keep) or deleted there (drop unless edited here)
+            if b is MISSING or not _deep_equal(l, b): out.append(l)
+            continue
+        # missing here: added by someone else (keep) or deleted here (drop unless edited there)
+        if b is MISSING or not _deep_equal(r, b):
+            out.append(_clone(r))
+    return out
+
+def _merge3(base, local, remote):
+    if _deep_equal(local, base): return _clone(remote)
+    if _deep_equal(remote, base) or _deep_equal(remote, local): return local
+    if _is_keyed_array(local) and _is_keyed_array(remote) and (base is MISSING or _is_keyed_array(base)):
+        return _merge_keyed_arrays(base if base is not MISSING else [], local, remote)
+    if isinstance(local, dict) and isinstance(remote, dict):
+        b = base if isinstance(base, dict) else {}
+        out = {}
+        keys = list(local.keys()) + [k for k in remote.keys() if k not in local]
+        for k in keys:
+            lv = local.get(k, MISSING)
+            rv = remote.get(k, MISSING)
+            if rv is MISSING:
+                out[k] = lv; continue
+            if lv is MISSING and k not in b:
+                out[k] = _clone(rv); continue
+            v = _merge3(b.get(k, MISSING), lv, rv)
+            if v is not MISSING: out[k] = v
+        return out
+    return local  # both changed the same value: our edit wins (same as the live page)
 
 def rule_actions(rule, state):
     if isinstance(rule.get('actions'), list): return rule['actions']
@@ -120,6 +229,7 @@ def main():
     loaded = gw('loadFast', key, token=token)
     state = loaded.get('data')
     if not isinstance(state, dict): raise SystemExit('loadFast returned no data')
+    base = copy.deepcopy(state)  # merge baseline: the server state exactly as we loaded it
 
     tasks = state.get('tasks') or []
     columns = state.get('columns') or []
@@ -205,8 +315,9 @@ def main():
                         try: lim = int(str(rule.get('triggerValue')))
                         except Exception: continue
                         if math.floor((now.timestamp() * 1000 - touched) / 86400000) < lim: continue
-                        occasion = touched
-                    if auto_store['fired'].get(key_) == occasion: continue
+                        occasion = str(touched)  # the live page stores occasions as strings (String(touched)); match that or the rule fires twice
+                    _fired_prev = auto_store['fired'].get(key_)
+                    if _fired_prev is not None and str(_fired_prev) == str(occasion): continue
                     auto_store['fired'][key_] = occasion
                     fired_now += 1
                     rule['runCount'] = (rule.get('runCount') or 0) + 1
@@ -224,19 +335,19 @@ def main():
                                 labels = task.setdefault('labels', [])
                                 if not any(l.get('text', '').lower() == text.lower() for l in labels):
                                     labels.append({'text': text, 'color': color or 'blue'})
-                                    report.append('rule %s: added label "%s" to "%s"' % (rule.get('id'), text, task.get('title')))
+                                    report.append('rule %s: added label "%s" to card %s' % (rule.get('id'), text, tid(task)))
                             elif atype == 'remove_label':
                                 gone = [l for l in (task.get('labels') or []) if l.get('text', '').lower() == value.lower()]
                                 if gone:
                                     task['labels'] = [l for l in task['labels'] if l not in gone]
-                                    report.append('rule %s: removed label "%s" from "%s"' % (rule.get('id'), value, task.get('title')))
+                                    report.append('rule %s: removed label "%s" from card %s' % (rule.get('id'), value, tid(task)))
                             elif atype == 'clear_labels':
                                 if task.get('labels'):
-                                    task['labels'] = []; report.append('rule %s: cleared labels on "%s"' % (rule.get('id'), task.get('title')))
+                                    task['labels'] = []; report.append('rule %s: cleared labels on card %s' % (rule.get('id'), tid(task)))
                             elif atype == 'move_to_list':
                                 if task.get('columnId') != value and any(c.get('id') == value for c in columns):
                                     task['columnId'] = value
-                                    report.append('rule %s: moved "%s" to list %s' % (rule.get('id'), task.get('title'), value))
+                                    report.append('rule %s: moved card %s to list %s' % (rule.get('id'), tid(task), value))
                             elif atype in ('add_checklist', 'add_checklist_template'):
                                 if atype == 'add_checklist_template':
                                     tpl = next((t for t in (settings.get('checklistTemplates') or []) if t.get('id') == value), None)
@@ -247,64 +358,69 @@ def main():
                                 missing = [i for i in items if not any(c.get('text', '').lower() == i.lower() for c in cl)]
                                 for text in missing:
                                     cl.append({'id': gen_id(), 'text': text, 'done': False, 'dueDate': ''})
-                                if missing: report.append('rule %s: added %d checklist items to "%s"' % (rule.get('id'), len(missing), task.get('title')))
+                                if missing: report.append('rule %s: added %d checklist items to card %s' % (rule.get('id'), len(missing), tid(task)))
                             elif atype == 'set_priority':
                                 if task.get('priority') != value:
                                     task['priority'] = value
-                                    report.append('rule %s: set priority %s on "%s"' % (rule.get('id'), value, task.get('title')))
+                                    report.append('rule %s: set priority %s on card %s' % (rule.get('id'), value, tid(task)))
                             elif atype == 'mark_complete':
                                 if not task.get('completed'):
                                     task['completed'] = True
                                     done_col = next((c for c in columns if c.get('boardId') == task.get('boardId') and c.get('title', '').lower() == 'completed'), None)
                                     if done_col: task['columnId'] = done_col['id']
-                                    report.append('rule %s: marked "%s" complete' % (rule.get('id'), task.get('title')))
+                                    report.append('rule %s: marked card %s complete' % (rule.get('id'), tid(task)))
                             elif atype == 'set_due_offset':
                                 try:
                                     days = int(value)
                                     d = now + timedelta(days=days)
                                     task['dueDate'] = d.replace(tzinfo=None).isoformat()[:16]
-                                    report.append('rule %s: set due +%dd on "%s"' % (rule.get('id'), days, task.get('title')))
+                                    report.append('rule %s: set due +%dd on card %s' % (rule.get('id'), days, tid(task)))
                                 except ValueError: pass
                             elif atype == 'add_member':
                                 name = value.strip()
                                 members = task.setdefault('members', [])
                                 if name and name not in members:
                                     members.append(name)
-                                    report.append('rule %s: assigned %s to "%s"' % (rule.get('id'), name, task.get('title')))
+                                    report.append('rule %s: assigned %s to card %s' % (rule.get('id'), name, tid(task)))
                             elif atype == 'remove_member':
                                 left = [m for m in (task.get('members') or []) if m.lower() != value.lower()]
                                 if len(left) != len(task.get('members') or []):
                                     task['members'] = left
-                                    report.append('rule %s: removed %s from "%s"' % (rule.get('id'), value, task.get('title')))
+                                    report.append('rule %s: removed %s from card %s' % (rule.get('id'), value, tid(task)))
                             elif atype == 'notify':
-                                report.append('rule %s: notify "%s" (no server-side effect)' % (rule.get('id'), with_title))
+                                report.append('rule %s: notify on card %s (no server-side effect)' % (rule.get('id'), tid(task)))
                             elif atype == 'send_push':
                                 members = task.get('members') or []
                                 if members:
                                     queue_push(members, '\U0001F916 Automation', with_title, 'automation-' + str(rule.get('id')), task.get('id'), gen_id())
-                                    report.append('rule %s: push to %d members for "%s"' % (rule.get('id'), len(members), task.get('title')))
+                                    report.append('rule %s: push to %d members for card %s' % (rule.get('id'), len(members), tid(task)))
                             elif atype == 'add_comment':
-                                if task.get('comments') is None:
+                                # Never write an empty comment list over real comments: if the card's
+                                # current comments cannot be loaded, skip this action entirely.
+                                comments = task.get('comments')
+                                if comments is None:
                                     try:
                                         r = gw('taskComments', key, {'cardId': task.get('id')}, token=token)
-                                        task['comments'] = r.get('comments') if isinstance(r.get('comments'), list) else []
+                                        comments = r.get('comments') if isinstance(r.get('comments'), list) else None
                                     except SystemExit:
-                                        task['comments'] = []
-                                comments = task.setdefault('comments', [])
-                                if not any(c.get('id') == comment_id for c in comments):
+                                        comments = None
+                                if not isinstance(comments, list):
+                                    report.append('rule %s: comment SKIPPED on card %s (existing comments could not be loaded)' % (rule.get('id'), tid(task)))
+                                elif not any(c.get('id') == comment_id for c in comments):
+                                    task['comments'] = comments
                                     comments.append({'id': comment_id, 'user': '\U0001F916 Automation',
                                                      'text': with_title, 'time': fmt_comment_time(now)})
-                                    report.append('rule %s: commented on "%s"' % (rule.get('id'), task.get('title')))
+                                    report.append('rule %s: commented on card %s' % (rule.get('id'), tid(task)))
                             elif atype == 'append_description':
                                 task['description'] = task.get('description', '') + '<p>%s</p>' % with_title
                                 task['text'] = task['description']
-                                report.append('rule %s: appended description on "%s"' % (rule.get('id'), task.get('title')))
+                                report.append('rule %s: appended description on card %s' % (rule.get('id'), tid(task)))
                             elif atype == 'lock_monday_sync':
                                 if not task.get('_mondayAttachLocked'):
                                     task['_mondayAttachLocked'] = True
-                                    report.append('rule %s: locked Monday sync on "%s"' % (rule.get('id'), task.get('title')))
+                                    report.append('rule %s: locked Monday sync on card %s' % (rule.get('id'), tid(task)))
                         except Exception as e:
-                            report.append('rule %s action %s FAILED on "%s": %s' % (rule.get('id'), atype, task.get('title'), e))
+                            report.append('rule %s action %s FAILED on card %s: %s' % (rule.get('id'), atype, tid(task), e))
             job_state['lastDateRun'] = int(now.timestamp() * 1000)
             changed = True
             report.insert(0, 'date rules evaluated: %d fired, %d enabled date rules' % (fired_now, len(date_rules)))
@@ -333,7 +449,7 @@ def main():
                     for m in members: add_inapp(m, 'due', title, 'This card is due tomorrow.', task.get('id'))
                     queue_push(members, title, 'This card is due tomorrow.', 'due', task.get('id'), task.get('id'))
                     n_due_tomorrow += 1
-                    report.append('due tomorrow: "%s" (%d members)' % (task.get('title'), len(members)))
+                    report.append('due tomorrow: card %s (%d members)' % (tid(task), len(members)))
                 # starting soon -> everyone, 30 min window, small grace for cron lag
                 if has_time:
                     diff_min = (due - now).total_seconds() / 60
@@ -346,7 +462,7 @@ def main():
                         for u in users: add_inapp(u, 'due', title, body, task.get('id'))
                         queue_push(users, title, body, 'due', task.get('id'), task.get('id'))
                         n_soon += 1
-                        report.append('starting soon: "%s" at %s -> %d users' % (task.get('title'), tstr, len(users)))
+                        report.append('starting soon: card %s at %s -> %d users' % (tid(task), tstr, len(users)))
                 # checklist items
                 for item in (task.get('checklist') or []):
                     if not item.get('dueDate') or item.get('done'): continue
@@ -360,7 +476,7 @@ def main():
                         for a in assignees: add_inapp(a, 'due', title, body, task.get('id'))
                         queue_push(assignees, title, body, 'due', task.get('id'), iid)
                         n_cl += 1
-                        report.append('checklist due tomorrow: "%s" in "%s"' % (item.get('text'), task.get('title')))
+                        report.append('checklist due tomorrow: "%s" in card %s' % (item.get('text'), tid(task)))
                     if item.get('dueTime'):
                         try:
                             hh, mm = [int(x) for x in item['dueTime'].split(':')[:2]]
@@ -378,7 +494,7 @@ def main():
                                 for a in assignees: add_inapp(a, 'due', title, body, task.get('id'))
                                 queue_push(assignees, title, body, 'due', task.get('id'), iid)
                                 n_cl += 1
-                                report.append('checklist starting soon: "%s" in "%s"' % (item.get('text'), task.get('title')))
+                                report.append('checklist starting soon: "%s" in card %s' % (item.get('text'), tid(task)))
             report.append('reminders: %d due-tomorrow, %d starting-soon, %d checklist' % (n_due_tomorrow, n_soon, n_cl))
             if n_due_tomorrow or n_soon or n_cl: changed = True
 
@@ -397,8 +513,21 @@ def main():
     if dry:
         report.append('DRY RUN: nothing saved, nothing pushed')
     elif changed:
-        gw('save', key, {'payload': state}, token=token)
-        report.append('state saved')
+        # Whole-board save safety: reload the server's current state and three-way
+        # merge our changes onto it before writing, so anything a teammate changed
+        # while we ran survives. If the reload fails, do NOT write blindly.
+        remote = None
+        try:
+            rd = gw('loadFast', key, token=token).get('data')
+            if isinstance(rd, dict): remote = rd
+        except SystemExit:
+            remote = None
+        if remote is None:
+            report.append('SAVE SKIPPED: could not reload server state before saving; nothing written this run')
+        else:
+            merged = _merge3(base, state, remote)
+            gw('save', key, {'payload': merged}, token=token)
+            report.append('state saved (3-way merged with fresh server state)')
     else:
         report.append('nothing changed, no save')
 
